@@ -1,0 +1,135 @@
+.alumni-dashboard.alumni-profile-page .alumni-profile-page-heading { min-height: 112px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-primary-button { flex: 0 0 auto; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-page-state { min-height: 280px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-not-found { display: grid; justify-items: center; min-height: 300px; align-content: center; text-align: center; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-not-found h2 { margin: 15px 0 6px; color: #34463b; font-size: 20px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-not-found p { max-width: 410px; margin: 0 0 18px; color: #78827a; font-size: 12px; line-height: 1.65; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-large-icon { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; color: #315d48; background: #edf3ed; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-hero { position: relative; display: flex; align-items: flex-start; gap: 24px; margin-bottom: 20px; padding: 27px; border: 1px solid #e7ece5; border-radius: 12px; background: #fff; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-avatar-wrap { position: relative; flex: 0 0 auto; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-avatar { width: 104px; height: 104px; display: grid; place-items: center; border: 3px solid #f0f4ef; border-radius: 50%; color: #66806d; background: #edf3ed; object-fit: cover; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-avatar-placeholder { display: grid; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-photo-edit { position: absolute; right: 1px; bottom: 2px; width: 31px; height: 31px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; color: #fff; background: #315d48; cursor: pointer; transition: background .18s ease, transform .18s ease; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-photo-edit:hover { transform: translateY(-1px); background: #254936; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-photo-edit input { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-photo-edit:focus-within { outline: 3px solid rgba(49, 93, 72, .25); outline-offset: 2px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-identity { min-width: 0; flex: 1; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 2px 0 5px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-name-row h2 { overflow-wrap: anywhere; margin: 0; color: #26392e; font-size: clamp(20px, 2.4vw, 27px); font-weight: 750; letter-spacing: -.03em; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-verified { display: inline-flex; align-items: center; padding: 5px 9px; border: 1px solid #d6e8d8; border-radius: 20px; color: #315d48; background: #f0f7ef; font-size: 9px; font-weight: 700; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-role { margin: 0 0 16px; color: #78827a; font-size: 12px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-header-meta { display: flex; flex-wrap: wrap; gap: 13px 21px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-field { display: flex; align-items: flex-start; gap: 7px; color: #879188; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-field > svg { margin-top: 2px; flex: 0 0 auto; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-field > div { display: grid; gap: 3px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-field span { color: #939c95; font-size: 8px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-field strong { overflow-wrap: anywhere; color: #4d5d52; font-size: 10px; font-weight: 650; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-uploading { position: absolute; right: 17px; bottom: 12px; color: #315d48; font-size: 9px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-layout { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .8fr); align-items: start; gap: 18px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-main-column,
+.alumni-dashboard.alumni-profile-page .alumni-profile-side-column { display: grid; align-content: start; gap: 18px; min-width: 0; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-section { min-width: 0; padding: 21px; border: 1px solid #e7ece5; border-radius: 10px; background: #fff; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-section-heading > div > span { display: block; margin-bottom: 5px; color: #9aa39b; font-size: 8px; font-weight: 750; letter-spacing: .09em; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-section-heading h2 { margin: 0; color: #34463b; font-size: 15px; font-weight: 700; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-about,
+.alumni-dashboard.alumni-profile-page .alumni-profile-muted { margin: 0; color: #68766c; font-size: 11px; line-height: 1.8; overflow-wrap: anywhere; white-space: pre-line; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-muted { color: #929b94; font-size: 10px; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-list { display: grid; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item,
+.alumni-dashboard.alumni-profile-page .alumni-education-item { display: flex; gap: 12px; padding: 3px 0 16px; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item + .alumni-experience-item { padding-top: 16px; border-top: 1px solid #eef1ed; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item:last-child { padding-bottom: 0; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-item-icon { width: 34px; height: 34px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 9px; color: #315d48; background: #edf3ed; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item > div,
+.alumni-dashboard.alumni-profile-page .alumni-education-item > div { min-width: 0; flex: 1; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item h3,
+.alumni-dashboard.alumni-profile-page .alumni-education-item h3 { overflow-wrap: anywhere; margin: 1px 0 5px; color: #3b4c41; font-size: 11px; font-weight: 700; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item p,
+.alumni-dashboard.alumni-profile-page .alumni-education-item p { margin: 4px 0 0; color: #78827a; font-size: 10px; line-height: 1.65; overflow-wrap: anywhere; }
+.alumni-dashboard.alumni-profile-page .alumni-experience-item .alumni-experience-dates,
+.alumni-dashboard.alumni-profile-page .alumni-education-item .alumni-experience-dates { display: flex; align-items: center; gap: 5px; color: #929b94; font-size: 9px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-skill-list,
+.alumni-dashboard.alumni-profile-page .alumni-profile-skill-editor { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 6px 9px; border: 1px solid #e1e9e1; border-radius: 18px; color: #526456; background: #f6f9f5; font-size: 9px; overflow-wrap: anywhere; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-chip button { width: 17px; height: 17px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; color: #7b887d; background: transparent; cursor: pointer; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-chip button:hover { color: #a25045; background: #f5e9e6; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-info-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 12px; margin: 12px 0 0; font-size: 10px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-info-row strong { color: #647268; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-info-row span { color: #526456; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-links { display: grid; gap: 4px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-links a { display: flex; align-items: center; gap: 9px; min-height: 36px; padding: 0 4px; color: #536457; font-size: 10px; transition: color .18s ease; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-links a:hover { color: #315d48; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-links a > svg:last-child { margin-left: auto; color: #9aa49b; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-link-mark { width: 16px; color: #536457; font-size: 9px; font-weight: 800; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-feedback { margin: 0 0 16px; padding: 11px 14px; border: 1px solid; border-radius: 8px; font-size: 11px; line-height: 1.5; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-feedback.is-success { border-color: #d4e8d7; color: #315d48; background: #f1f8f1; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-feedback.is-error { border-color: #f0d5d1; color: #a25045; background: #fff6f4; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-primary-button,
+.alumni-dashboard.alumni-profile-page .alumni-profile-secondary-button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid #dfe7df; border-radius: 7px; color: #526257; background: #fff; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; transition: transform .18s ease, background .18s ease, border-color .18s ease, color .18s ease; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-primary-button { border-color: #315d48; color: #fff; background: #315d48; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-primary-button:hover:not(:disabled) { transform: translateY(-1px); background: #274d39; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-secondary-button:hover:not(:disabled) { border-color: #bfd0c0; color: #315d48; background: #f5f8f4; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-primary-button:disabled,
+.alumni-dashboard.alumni-profile-page .alumni-profile-secondary-button:disabled { opacity: .6; cursor: not-allowed; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-back-link { display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; color: #78827a; background: transparent; font: inherit; font-size: 9px; cursor: pointer; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-back-link:hover { color: #315d48; }
+.alumni-profile-modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(25, 39, 30, .48); backdrop-filter: blur(3px); }
+.alumni-profile-dialog { width: min(820px, 100%); max-height: min(92vh, 940px); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e6ebe5; border-radius: 13px; background: #fff; box-shadow: 0 24px 80px rgba(22, 39, 28, .22); animation: dashboard-pop .18s ease both; }
+.alumni-profile-dialog-header { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; padding: 19px 23px; border-bottom: 1px solid #edf0ec; }
+.alumni-profile-dialog-header > div > span { display: block; margin-bottom: 4px; color: #96a098; font-size: 8px; font-weight: 750; letter-spacing: .1em; }
+.alumni-profile-dialog-header h2 { margin: 0; color: #34463b; font-size: 18px; }
+.alumni-profile-icon-button { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid #e7ece6; border-radius: 8px; color: #69766c; background: #fff; cursor: pointer; }
+.alumni-profile-icon-button:hover { color: #34463b; background: #f5f8f4; }
+.alumni-profile-dialog > form { min-height: 0; display: flex; flex: 1; flex-direction: column; }
+.alumni-profile-form-content { display: grid; gap: 14px; overflow: auto; padding: 18px 23px; }
+.alumni-profile-form-section { min-width: 0; margin: 0; padding: 14px; border: 1px solid #e8ede7; border-radius: 9px; }
+.alumni-profile-form-section legend { padding: 0 6px; color: #435549; font-size: 11px; font-weight: 750; }
+.alumni-profile-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.alumni-profile-form-section label:not(.alumni-profile-checkbox) { display: grid; gap: 6px; color: #68766c; font-size: 9px; font-weight: 650; }
+.alumni-profile-form-section input:not([type="checkbox"]),
+.alumni-profile-form-section textarea { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #e0e7df; border-radius: 6px; outline: 0; color: #34463b; background: #fff; font: inherit; font-size: 10px; font-weight: 400; transition: border-color .16s ease, box-shadow .16s ease; }
+.alumni-profile-form-section input:not([type="checkbox"]):focus,
+.alumni-profile-form-section textarea:focus { border-color: #9ab29d; box-shadow: 0 0 0 3px rgba(49, 93, 72, .08); }
+.alumni-profile-form-section input:disabled { color: #929b94; background: #f5f7f4; }
+.alumni-profile-form-section textarea { resize: vertical; line-height: 1.55; }
+.alumni-profile-wide-field { margin-top: 12px; }
+.alumni-dashboard.alumni-profile-page .alumni-profile-skill-editor { min-height: 18px; margin-bottom: 10px; }
+.alumni-profile-inline-entry { display: flex; gap: 8px; }
+.alumni-experience-editor { position: relative; margin: 0 0 12px; padding: 13px; border: 1px solid #edf0ec; border-radius: 8px; background: #fbfcfa; }
+.alumni-profile-remove-button { display: block; margin: 0 0 10px auto; padding: 0; border: 0; color: #a25045; background: transparent; font: inherit; font-size: 9px; font-weight: 700; cursor: pointer; }
+.alumni-profile-checkbox { display: flex; align-items: center; gap: 7px; align-self: end; min-height: 34px; color: #657168; font-size: 9px; cursor: pointer; }
+.alumni-profile-checkbox input { accent-color: #315d48; }
+.alumni-profile-dialog-footer { display: flex; flex: 0 0 auto; justify-content: flex-end; gap: 9px; padding: 13px 23px; border-top: 1px solid #edf0ec; background: #fff; }
+
+@media (max-width: 900px) {
+  .alumni-dashboard.alumni-profile-page .alumni-profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-side-column { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .alumni-dashboard.alumni-profile-page .alumni-profile-hero { flex-direction: column; gap: 16px; padding: 20px; }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-avatar { width: 84px; height: 84px; }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-header-meta { gap: 11px 17px; }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-side-column { grid-template-columns: minmax(0, 1fr); }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-page-heading { align-items: flex-start; flex-direction: column; }
+  .alumni-profile-modal-backdrop { align-items: end; padding: 0; }
+  .alumni-profile-dialog { width: 100%; max-height: 94vh; border-radius: 14px 14px 0 0; }
+  .alumni-profile-dialog-header, .alumni-profile-dialog-footer { padding-right: 16px; padding-left: 16px; }
+  .alumni-profile-form-content { padding: 14px 15px; }
+}
+
+@media (max-width: 760px) {
+  .alumni-dashboard.alumni-profile-page .dashboard-sidebar { visibility: hidden; transition: transform .22s ease, visibility .22s ease; }
+  .alumni-dashboard.alumni-profile-page .dashboard-sidebar.dashboard-sidebar-open { visibility: visible; }
+}
+
+@media (max-width: 480px) {
+  .alumni-dashboard.alumni-profile-page .dashboard-content { padding-right: 12px; padding-left: 12px; }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-hero { padding: 16px; }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-section { padding: 16px; }
+  .alumni-profile-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .alumni-profile-inline-entry { align-items: stretch; flex-direction: column; }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-header-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .alumni-dashboard.alumni-profile-page .alumni-profile-field strong { font-size: 9px; }
+}

@@ -1,0 +1,336 @@
+.find-alumni-page .dashboard-date { margin-bottom: 7px; }
+
+.find-alumni-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.find-alumni-heading h1 {
+  margin: 0 0 6px;
+  color: var(--dashboard-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.find-alumni-heading p {
+  margin: 0;
+  color: var(--dashboard-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.find-alumni-heading-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid #e1eae1;
+  border-radius: 12px;
+  color: #52775a;
+  background: #edf3ed;
+}
+
+.alumni-filters {
+  margin-bottom: 20px;
+  padding: 22px;
+  border: 1px solid #e5ebe4;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(33, 53, 40, .025);
+}
+
+.alumni-filters-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 19px;
+}
+
+.alumni-filters-heading > div > span {
+  display: block;
+  margin-bottom: 5px;
+  color: #849087;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .1em;
+}
+
+.alumni-filters-heading h2 {
+  margin: 0;
+  color: var(--dashboard-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.alumni-clear-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  color: #68766c;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.alumni-clear-button:hover { color: #a95445; }
+.alumni-clear-button:focus-visible { outline: 3px solid rgba(49, 93, 72, .2); outline-offset: 3px; }
+
+.alumni-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.alumni-filter-field {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  color: #49594e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.alumni-filter-field input {
+  width: 100%;
+  height: 42px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid #e0e7df;
+  border-radius: 7px;
+  outline: none;
+  color: var(--dashboard-ink);
+  background: #fcfdfb;
+  font-size: 13px;
+  font-weight: 400;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.alumni-filter-field input::placeholder { color: #9aa49b; }
+.alumni-filter-field input:focus { border-color: #8eac92; background: #fff; box-shadow: 0 0 0 3px rgba(49, 93, 72, .09); }
+
+.alumni-filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 19px;
+  padding-top: 16px;
+  border-top: 1px solid #eff1ee;
+}
+
+.alumni-filter-actions p {
+  margin: 0;
+  color: #828d84;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.find-alumni-page .alumni-search-button { min-height: 40px; flex: 0 0 auto; font-size: 12px; }
+.directory-results { margin-bottom: 0; }
+.directory-results .dashboard-section-title > div > span { font-size: 10px; }
+.directory-results .dashboard-section-title h2 { font-size: 17px; }
+.directory-result-count { color: #758178; font-size: 11px; }
+
+.directory-alumni-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.directory-alumni-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e8ede7;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.directory-alumni-card:hover {
+  transform: translateY(-2px);
+  border-color: #d2dfd3;
+  box-shadow: 0 9px 24px rgba(33, 53, 40, .07);
+}
+
+.directory-card-top {
+  min-height: 50px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 13px;
+}
+
+.directory-alumni-avatar {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.directory-avatar-placeholder {
+  display: grid;
+  place-items: center;
+  color: #718475;
+  background: #edf2ed;
+}
+
+.directory-verification {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.directory-verified { border: 1px solid #e3ece3; color: #4e7955; background: #f4f8f3; }
+
+.directory-alumni-card h3 {
+  overflow: hidden;
+  margin: 0 0 5px;
+  color: #34463b;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.directory-alumni-role {
+  overflow: hidden;
+  margin: 0 0 12px;
+  color: #5e6b61;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.directory-alumni-role > span { color: #929d94; }
+
+.directory-alumni-meta {
+  min-height: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: #818b83;
+  font-size: 11px;
+}
+
+.directory-alumni-meta > span { display: inline-flex; align-items: center; gap: 5px; }
+.directory-meta-label { color: #909991; }
+
+.directory-skill-list {
+  min-height: 25px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.directory-skill-list > span {
+  padding: 5px 7px;
+  border-radius: 4px;
+  color: #64766a;
+  background: #f1f5f1;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.find-alumni-page .directory-card-actions { display: flex; gap: 8px; }
+.find-alumni-page .directory-card-actions .profile-button,
+.find-alumni-page .directory-card-actions .connect-button { min-height: 36px; padding: 0 9px; font-size: 11px; text-align: center; }
+.find-alumni-page .directory-card-actions .connect-button:disabled { border-color: #dce5dc; color: #77847a; background: #edf2ed; cursor: not-allowed; }
+.find-alumni-page .directory-card-actions .profile-button { text-decoration: none; }
+.find-alumni-page .directory-card-actions .connect-button { text-decoration: none; }
+
+.directory-empty-state {
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 14px;
+  text-align: center;
+}
+
+.directory-empty-state > span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 13px;
+  border-radius: 12px;
+  color: #65806a;
+  background: #edf3ed;
+}
+
+.directory-empty-state h3 { margin: 0 0 6px; color: #405046; font-size: 15px; font-weight: 700; }
+.directory-empty-state p { max-width: 340px; margin: 0; color: #879188; font-size: 12px; line-height: 1.6; }
+
+@media (max-width: 1100px) {
+  .directory-alumni-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .alumni-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .find-alumni-heading { margin-bottom: 18px; }
+  .find-alumni-heading h1 { font-size: 23px; }
+  .find-alumni-heading p { max-width: 390px; font-size: 12px; }
+  .find-alumni-heading-icon { width: 42px; height: 42px; }
+  .alumni-filters { padding: 17px; }
+  .alumni-filter-grid { gap: 13px 10px; }
+  .alumni-filter-actions { align-items: stretch; flex-direction: column; gap: 12px; }
+  .find-alumni-page .alumni-search-button { width: 100%; }
+  .directory-alumni-grid { gap: 10px; }
+}
+
+@media (max-width: 480px) {
+  .find-alumni-heading-icon { display: none; }
+  .alumni-filters-heading { gap: 8px; }
+  .alumni-filters-heading h2 { font-size: 15px; }
+  .alumni-clear-button { font-size: 11px; white-space: nowrap; }
+  .alumni-filter-grid, .directory-alumni-grid { grid-template-columns: 1fr; }
+  .directory-alumni-card { padding: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .find-alumni-page .directory-alumni-card { transition: none; }
+}
+
+.alumni-retry-button {
+  min-height: 30px;
+  margin-left: 10px;
+  padding: 0 10px;
+  border: 1px solid #e1e7e0;
+  border-radius: 6px;
+  color: #526257;
+  background: #fff;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.alumni-retry-button:hover {
+  border-color: #bfcfc0;
+  color: #315d48;
+  background: #f6f9f5;
+}

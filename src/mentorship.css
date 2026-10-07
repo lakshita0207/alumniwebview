@@ -1,0 +1,138 @@
+.mentorship-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.mentorship-heading h1 {
+  margin: 0 0 6px;
+  color: var(--dashboard-ink);
+  font-family: 'Manrope', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+.mentorship-heading p { margin: 0; color: var(--dashboard-muted); font-size: 13px; line-height: 1.6; }
+.mentorship-heading-icon { width: 46px; height: 46px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #e1eae1; border-radius: 11px; color: #52775a; background: #edf3ed; }
+.mentorship-requests-section { padding: 0; overflow: hidden; }
+
+.mentorship-tabs {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 13px 17px 0;
+  border-bottom: 1px solid #e9ede8;
+}
+
+.mentorship-tab {
+  position: relative;
+  min-height: 43px;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 11px;
+  border: 0;
+  color: #7c877e;
+  background: transparent;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color .16s ease;
+}
+
+.mentorship-tab:hover, .mentorship-tab-active { color: var(--dashboard-green); }
+.mentorship-tab-active { font-weight: 700; }
+.mentorship-tab-active::after { position: absolute; right: 10px; bottom: -1px; left: 10px; height: 2px; border-radius: 2px 2px 0 0; background: var(--dashboard-green); content: ''; }
+.mentorship-tab:focus-visible { outline: 3px solid rgba(49, 93, 72, .2); outline-offset: -3px; }
+
+.mentorship-list-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 18px 20px 14px; }
+.mentorship-list-heading > div > span { display: block; margin-bottom: 4px; color: #8b958d; font-size: 9px; font-weight: 700; letter-spacing: .1em; }
+.mentorship-list-heading h2 { margin: 0; color: #34463b; font-size: 16px; font-weight: 700; }
+.mentorship-count { color: #7c877e; font-size: 10px; }
+.mentorship-request-list { display: grid; gap: 11px; padding: 0 20px 20px; }
+
+.mentorship-request-card {
+  min-width: 0;
+  padding: 15px;
+  border: 1px solid #e9ede8;
+  border-radius: 9px;
+  background: #fff;
+  transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+
+.mentorship-request-card:hover { transform: translateY(-1px); border-color: #d7e2d7; box-shadow: 0 6px 18px rgba(33, 53, 40, .05); }
+.mentorship-request-main { display: flex; align-items: center; gap: 12px; }
+.mentorship-avatar { width: 46px; height: 46px; display: block; flex: 0 0 auto; border-radius: 50%; object-fit: cover; }
+.mentorship-avatar-placeholder { display: grid; place-items: center; color: #718475; background: #edf2ed; }
+.mentorship-request-copy { min-width: 0; flex: 1; }
+.mentorship-name-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.mentorship-name-row h3 { overflow: hidden; margin: 0; color: #35473c; font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+
+.mentorship-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 20px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mentorship-status-pending { color: #946a28; background: #faf2e3; }
+.mentorship-status-accepted { color: #47734d; background: #edf5ed; }
+.mentorship-status-rejected { color: #a35449; background: #fbefec; }
+.mentorship-status-completed { color: #55789a; background: #edf3f8; }
+.mentorship-role { overflow: hidden; margin: 4px 0 6px; color: #69766d; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.mentorship-role > span { color: #9aa39c; }
+.mentorship-date { display: inline-flex; align-items: center; gap: 5px; color: #8b958d; font-size: 10px; }
+
+.mentorship-message { margin: 13px 0 0 58px; padding: 10px 12px; border-radius: 6px; background: #f7f9f6; }
+.mentorship-message > span { display: block; margin-bottom: 4px; color: #89938b; font-size: 9px; font-weight: 700; }
+.mentorship-message p { margin: 0; color: #66736a; font-size: 11px; line-height: 1.6; white-space: pre-line; }
+.mentorship-request-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+.mentorship-secondary-button, .mentorship-cancel-button { min-height: 33px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 11px; border: 1px solid #dfe6df; border-radius: 5px; color: #536258; background: #fff; font-size: 10px; font-weight: 700; cursor: pointer; transition: color .16s ease, border-color .16s ease, background .16s ease; }
+.mentorship-secondary-button { text-decoration: none; }
+.mentorship-secondary-button:hover { border-color: #aec4b1; color: var(--dashboard-green); background: #f7faf6; }
+.mentorship-cancel-button { color: #8a615a; }
+.mentorship-cancel-button:hover:not(:disabled) { border-color: #e8c9c3; color: #a34f42; background: #fff8f6; }
+.mentorship-cancel-button:disabled, .mentorship-book-button:disabled { opacity: .65; cursor: not-allowed; }
+.mentorship-book-button { min-height: 33px; font-size: 10px; }
+.mentorship-state { min-height: 150px; display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 20px 20px; font-size: 11px; }
+
+.mentorship-empty-state { min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 22px; text-align: center; }
+.mentorship-empty-state > span { width: 46px; height: 46px; display: grid; place-items: center; margin-bottom: 12px; border-radius: 12px; color: #65806a; background: #edf3ed; }
+.mentorship-empty-state h3 { margin: 0 0 6px; color: #405046; font-size: 14px; font-weight: 700; }
+.mentorship-empty-state p { margin: 0 0 12px; color: #879188; font-size: 11px; line-height: 1.6; }
+.mentorship-empty-state > a { color: var(--dashboard-green); font-size: 11px; font-weight: 700; }
+.mentorship-empty-state > a:hover { text-decoration: underline; }
+.mentorship-action-error { margin: 10px 0 0; color: #a04e40; font-size: 9px; line-height: 1.5; }
+.mentorship-retry-button { min-height: 29px; padding: 0 9px; border: 1px solid #e1e7e0; border-radius: 6px; color: #526257; background: #fff; font: inherit; font-size: 9px; font-weight: 700; cursor: pointer; }
+
+@media (max-width: 680px) {
+  .mentorship-heading { align-items: flex-start; margin-bottom: 18px; }
+  .mentorship-heading h1 { font-size: 23px; }
+  .mentorship-heading p { max-width: 390px; font-size: 12px; }
+  .mentorship-heading-icon { width: 40px; height: 40px; }
+  .mentorship-tabs { padding-inline: 9px; }
+  .mentorship-tab { padding-inline: 9px; font-size: 10px; }
+  .mentorship-list-heading { padding-inline: 14px; }
+  .mentorship-request-list { padding-inline: 14px; }
+  .mentorship-state { margin-inline: 14px; }
+}
+
+@media (max-width: 420px) {
+  .mentorship-heading-icon { display: none; }
+  .mentorship-tabs { gap: 1px; }
+  .mentorship-tab { padding-inline: 8px; }
+  .mentorship-request-card { padding: 12px; }
+  .mentorship-message { margin-left: 0; }
+  .mentorship-request-actions { justify-content: stretch; }
+  .mentorship-request-actions > * { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mentorship-tab, .mentorship-request-card, .mentorship-secondary-button, .mentorship-cancel-button { transition: none; }
+}

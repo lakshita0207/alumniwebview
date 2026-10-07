@@ -25,6 +25,10 @@ a { color: inherit; text-decoration: none; }
 button { color: inherit; }
 img { display: block; max-width: 100%; }
 .shell { width: min(1160px, calc(100% - 64px)); margin-inline: auto; }
+.not-found-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 20px; text-align: center; }
+.not-found-page > span { color: var(--coral); font-family: 'Manrope', sans-serif; font-size: clamp(54px, 12vw, 92px); font-weight: 800; line-height: 1; }
+.not-found-page h1 { margin: 14px 0 8px; font-size: clamp(26px, 5vw, 38px); }
+.not-found-page p { max-width: 420px; margin-bottom: 22px; color: var(--muted); line-height: 1.6; }
 
 .site-header { position: sticky; z-index: 20; top: 0; background: rgba(247, 248, 245, .94); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(32, 51, 45, .07); }
 .nav { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 28px; }

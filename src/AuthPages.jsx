@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -122,7 +122,8 @@ function FormFooter({ children }) {
   return <p className="auth-form-footer">{children}</p>;
 }
 
-export function LoginForm() {
+export function LoginForm({ onLogin }) {
+  const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(false);
@@ -136,7 +137,7 @@ export function LoginForm() {
     setStatus((current) => current.message ? { type: '', message: '' } : current);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const nextErrors = {};
     if (!email.trim()) nextErrors.email = 'Enter your email address.';
@@ -148,12 +149,34 @@ export function LoginForm() {
       return;
     }
 
+    if (!onLogin) {
+      setStatus({ type: 'info', message: 'Authentication is not connected yet. Your details have not been submitted.' });
+      return;
+    }
+
     setStatus({ type: '', message: '' });
     setLoading(true);
-    window.setTimeout(() => {
+    try {
+      const result = await onLogin({ email: email.trim(), password, remember });
+      if (result?.success === false || result?.ok === false || result?.error
+        || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
+        throw new Error(result?.message || result?.error || 'Unable to sign in. Please try again.');
+      }
+      const role = String(result?.user?.role || result?.role || '').toLowerCase();
+      const destinations = {
+        student: '/student/dashboard',
+        alumni: '/alumni/dashboard',
+        admin: '/admin/dashboard',
+      };
+      if (!destinations[role]) {
+        throw new Error('The account role was not provided by the authentication service.');
+      }
+      navigate(destinations[role], { replace: true });
+    } catch (error) {
+      setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to sign in. Please try again.' });
+    } finally {
       setLoading(false);
-      setStatus({ type: 'success', message: 'Your details are valid. Sign-in will be available when AlumniNet authentication is connected.' });
-    }, 650);
+    }
   }
 
   return (
@@ -210,7 +233,8 @@ const registrationDefaults = {
   skills: '',
 };
 
-export function RegisterForm() {
+export function RegisterForm({ onRegister }) {
+  const navigate = useNavigate();
   const location = useLocation();
   const initialRole = new URLSearchParams(location.search).get('role') === 'alumni' ? 'alumni' : 'student';
   const [role, setRole] = useState(initialRole);
@@ -236,7 +260,7 @@ export function RegisterForm() {
     setStatus((current) => current.message ? { type: '', message: '' } : current);
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const nextErrors = {};
     const requiredFields = ['fullName', 'email', 'password', 'confirmPassword', 'college', 'department', 'graduationYear', 'location'];
@@ -257,12 +281,27 @@ export function RegisterForm() {
       return;
     }
 
+    if (!onRegister) {
+      setStatus({ type: 'info', message: 'Registration is not connected yet. Your details have not been submitted.' });
+      return;
+    }
+
     setStatus({ type: '', message: '' });
     setLoading(true);
-    window.setTimeout(() => {
+    try {
+      const result = await onRegister({ ...values, role });
+      const confirmed = result?.success === true
+        || result?.ok === true
+        || (typeof result?.status === 'number' && result.status >= 200 && result.status < 300);
+      if (!confirmed || result?.success === false || result?.ok === false || result?.error) {
+        throw new Error(result?.message || result?.error || 'Unable to create your account. Please try again.');
+      }
+      navigate('/login', { replace: true });
+    } catch (error) {
+      setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to create your account. Please try again.' });
+    } finally {
       setLoading(false);
-      setStatus({ type: 'success', message: 'Your profile is ready to be submitted. Account creation will be available when AlumniNet is connected.' });
-    }, 650);
+    }
   }
 
   const [termsAccepted, setTermsAccepted] = useState(false);
@@ -319,10 +358,10 @@ export function RegisterForm() {
   );
 }
 
-export function LoginPage() {
-  return <AuthLayout mode="login"><LoginForm /></AuthLayout>;
+export function LoginPage({ onLogin }) {
+  return <AuthLayout mode="login"><LoginForm onLogin={onLogin} /></AuthLayout>;
 }
 
-export function RegisterPage() {
-  return <AuthLayout mode="register"><RegisterForm /></AuthLayout>;
+export function RegisterPage({ onRegister }) {
+  return <AuthLayout mode="register"><RegisterForm onRegister={onRegister} /></AuthLayout>;
 }

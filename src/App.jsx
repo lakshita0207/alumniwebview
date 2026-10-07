@@ -1,6 +1,25 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage, RegisterPage } from './AuthPages.jsx';
+import { StudentDashboard } from './StudentDashboard.jsx';
+import { FindAlumniPage } from './FindAlumniPage.jsx';
+import { AlumniProfilePage } from './AlumniProfilePage.jsx';
+import { MentorshipPage } from './MentorshipPage.jsx';
+import { OpportunitiesPage, OpportunityDetailPage } from './OpportunitiesPage.jsx';
+import { SessionsPage, SessionDetailPage } from './SessionsPage.jsx';
+import { NotificationsPage } from './NotificationsPage.jsx';
+import { StudentProfilePage } from './StudentProfilePage.jsx';
+import { AuthProvider, authRoles, useAuth } from './AuthContext.jsx';
+import { AlumniDashboard, AlumniWorkspacePage } from './AlumniDashboard.jsx';
+import AlumniOwnProfilePage from './AlumniOwnProfilePage.jsx';
+import { AdminDashboard } from './AdminDashboard.jsx';
+import {
+  AdminAlumniVerificationPage,
+  AdminAnalyticsPage,
+  AdminNotificationsPage,
+  AdminOpportunitiesPage,
+  AdminUsersPage,
+} from './AdminManagementPages.jsx';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -135,12 +154,7 @@ function Hero() {
           <Link to="/register" className="button button-outline button-large"><CirclePlay size={18} /> Join AlumniNet</Link>
         </div>
         <div className="hero-proof">
-          <div className="avatar-stack" aria-hidden="true">
-            <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=72&h=72&q=80" alt="" />
-            <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=72&h=72&q=80" alt="" />
-            <img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=72&h=72&q=80" alt="" />
-            <span className="avatar-more">+</span>
-          </div>
+          <span className="avatar-more" aria-hidden="true"><UsersRound size={16} /></span>
           <div className="proof-copy"><strong>A network that shows up.</strong><span>Built around your college community.</span></div>
         </div>
       </div>
@@ -151,7 +165,7 @@ function Hero() {
         </div>
         <div className="floating-card mentor-card">
           <div className="mentor-avatar"><GraduationCap size={20} /></div>
-          <div><span className="mini-label">YOUR NEXT CONVERSATION</span><strong>Meet your next mentor</strong><span className="mentor-role">Product · Class of 2018</span></div>
+          <div><span className="mini-label">YOUR NEXT CONVERSATION</span><strong>Meet your next mentor</strong><span className="mentor-role">Guidance shaped by experience</span></div>
           <span className="card-arrow"><ArrowUpRight size={17} /></span>
         </div>
         <div className="floating-card opportunity-card"><span className="opportunity-icon"><Sparkles size={17} /></span><span><strong>Opportunity, unlocked.</strong><small>From someone who gets it.</small></span></div>
@@ -318,13 +332,69 @@ function LandingPage() {
   );
 }
 
-export default function App() {
+function RoleGate({ role, children }) {
+  const auth = useAuth();
+  const roles = authRoles(auth);
+  const authenticated = auth?.isAuthenticated ?? roles.length > 0;
+  if (!authenticated || !roles.includes(role.toUpperCase())) return <Navigate to="/login" replace />;
+  return children;
+}
+
+function NotFoundPage() {
+  useEffect(() => {
+    document.title = 'Page not found | AlumniNet';
+    return () => { document.title = 'AlumniNet | Your network, in motion'; };
+  }, []);
+
+  return (
+    <main className="not-found-page">
+      <span>404</span>
+      <h1>Page not found</h1>
+      <p>The page you are looking for does not exist or may have moved.</p>
+      <Link className="button button-primary" to="/">Back to AlumniNet</Link>
+    </main>
+  );
+}
+
+function AppRoutes({ services = {} }) {
+  const auth = useAuth();
+
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="/login" element={<LoginPage onLogin={auth.login} />} />
+      <Route path="/register" element={<RegisterPage onRegister={auth.register} />} />
+      <Route path="/student/dashboard" element={<RoleGate role="STUDENT"><StudentDashboard {...services.dashboard} /></RoleGate>} />
+      <Route path="/student/find-alumni" element={<RoleGate role="STUDENT"><FindAlumniPage {...services.alumniDirectory} /></RoleGate>} />
+      <Route path="/student/alumni/:id" element={<RoleGate role="STUDENT"><AlumniProfilePage {...services.alumniProfile} /></RoleGate>} />
+      <Route path="/student/mentorship" element={<RoleGate role="STUDENT"><MentorshipPage {...services.mentorship} /></RoleGate>} />
+      <Route path="/student/opportunities" element={<RoleGate role="STUDENT"><OpportunitiesPage {...services.opportunities} /></RoleGate>} />
+      <Route path="/student/opportunities/:id" element={<RoleGate role="STUDENT"><OpportunityDetailPage {...services.opportunityDetail} /></RoleGate>} />
+      <Route path="/student/sessions" element={<RoleGate role="STUDENT"><SessionsPage {...services.sessions} /></RoleGate>} />
+      <Route path="/student/sessions/:id" element={<RoleGate role="STUDENT"><SessionDetailPage {...services.sessionDetail} /></RoleGate>} />
+      <Route path="/student/notifications" element={<RoleGate role="STUDENT"><NotificationsPage {...services.notifications} /></RoleGate>} />
+      <Route path="/student/profile" element={<RoleGate role="STUDENT"><StudentProfilePage {...services.studentProfile} /></RoleGate>} />
+      <Route path="/alumni/dashboard" element={<RoleGate role="ALUMNI"><AlumniDashboard {...services.alumniDashboard} /></RoleGate>} />
+      <Route path="/alumni/profile" element={<RoleGate role="ALUMNI"><AlumniOwnProfilePage {...services.alumniProfileWorkspace} /></RoleGate>} />
+      <Route path="/alumni/mentorship" element={<RoleGate role="ALUMNI"><AlumniWorkspacePage page="mentorship" {...services.alumniMentorship} /></RoleGate>} />
+      <Route path="/alumni/opportunities" element={<RoleGate role="ALUMNI"><AlumniWorkspacePage page="opportunities" {...services.alumniOpportunities} /></RoleGate>} />
+      <Route path="/alumni/sessions" element={<RoleGate role="ALUMNI"><AlumniWorkspacePage page="sessions" {...services.alumniSessions} /></RoleGate>} />
+      <Route path="/alumni/notifications" element={<RoleGate role="ALUMNI"><AlumniWorkspacePage page="notifications" {...services.alumniNotifications} /></RoleGate>} />
+      <Route path="/admin/dashboard" element={<RoleGate role="ADMIN"><AdminDashboard {...services.adminDashboard} /></RoleGate>} />
+      <Route path="/admin/alumni-verification" element={<RoleGate role="ADMIN"><AdminAlumniVerificationPage {...services.adminVerification} /></RoleGate>} />
+      <Route path="/admin/users" element={<RoleGate role="ADMIN"><AdminUsersPage {...services.adminUsers} /></RoleGate>} />
+      <Route path="/admin/opportunities" element={<RoleGate role="ADMIN"><AdminOpportunitiesPage {...services.adminOpportunities} /></RoleGate>} />
+      <Route path="/admin/analytics" element={<RoleGate role="ADMIN"><AdminAnalyticsPage {...services.adminAnalytics} /></RoleGate>} />
+      <Route path="/admin/notifications" element={<RoleGate role="ADMIN"><AdminNotificationsPage {...services.adminNotifications} /></RoleGate>} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
+  );
+}
+
+export default function App({ auth = {}, services = {} }) {
+  return (
+    <AuthProvider auth={auth}>
+      <AppRoutes services={services} />
+    </AuthProvider>
   );
 }
