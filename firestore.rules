@@ -1,0 +1,373 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function signedInAs(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function roleIs(role) {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function ownAlumniProfile(uid) {
+      return getAfter(/databases/$(database)/documents/alumni_profiles/$(uid)).data;
+    }
+
+    function validDirectoryProfile(uid) {
+      return request.resource.data.keys().hasOnly([
+          'id', 'fullName', 'college', 'degree', 'department', 'graduationYear',
+          'company', 'jobRole', 'location', 'skills', 'about', 'verified',
+          'directoryVisible', 'mentorship', 'links', 'experiences'
+        ])
+        && request.resource.data.keys().hasAll(['id', 'fullName', 'verified', 'directoryVisible'])
+        && request.resource.data.id == uid
+        && request.resource.data.fullName is string
+        && request.resource.data.directoryVisible == true
+        && request.resource.data.verified == ownAlumniProfile(uid).verified
+        && ownAlumniProfile(uid).directoryVisible == true;
+    }
+
+    function relatedNotificationAllowed() {
+      return (
+          request.resource.data.relatedType == 'mentorship'
+          && existsAfter(/databases/$(database)/documents/mentorship_requests/$(request.resource.data.relatedId))
+          && (
+            (
+              getAfter(/databases/$(database)/documents/mentorship_requests/$(request.resource.data.relatedId)).data.studentId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/mentorship_requests/$(request.resource.data.relatedId)).data.alumniId == request.resource.data.userId
+            )
+            || (
+              getAfter(/databases/$(database)/documents/mentorship_requests/$(request.resource.data.relatedId)).data.alumniId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/mentorship_requests/$(request.resource.data.relatedId)).data.studentId == request.resource.data.userId
+            )
+          )
+        )
+        || (
+          request.resource.data.relatedType == 'session'
+          && existsAfter(/databases/$(database)/documents/session_bookings/$(request.resource.data.relatedId))
+          && (
+            (
+              getAfter(/databases/$(database)/documents/session_bookings/$(request.resource.data.relatedId)).data.studentId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/session_bookings/$(request.resource.data.relatedId)).data.alumniId == request.resource.data.userId
+            )
+            || (
+              getAfter(/databases/$(database)/documents/session_bookings/$(request.resource.data.relatedId)).data.alumniId == request.auth.uid
+              && getAfter(/databases/$(database)/documents/session_bookings/$(request.resource.data.relatedId)).data.studentId == request.resource.data.userId
+            )
+          )
+        );
+    }
+
+    match /users/{uid} {
+      allow get: if signedInAs(uid);
+      allow list, delete: if false;
+      allow create: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly(['id', 'fullName', 'email', 'role', 'createdAt'])
+        && request.resource.data.keys().hasAll(['id', 'fullName', 'email', 'role', 'createdAt'])
+        && request.resource.data.id == uid
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.role in ['STUDENT', 'ALUMNI']
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedInAs(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'updatedAt'])
+        && request.resource.data.fullName is string
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /student_profiles/{uid} {
+      allow get: if signedInAs(uid);
+      allow list, delete: if false;
+      allow create: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly([
+          'id', 'userId', 'fullName', 'email', 'college', 'department',
+          'graduationYear', 'location', 'currentYear', 'program', 'skills',
+          'bio', 'createdAt'
+        ])
+        && request.resource.data.id == uid
+        && request.resource.data.userId == uid
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.skills is list
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedInAs(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'email', 'college', 'department', 'graduationYear',
+          'location', 'currentYear', 'program', 'updatedAt'
+        ])
+        && request.resource.data.id == uid
+        && request.resource.data.userId == uid
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /alumni_profiles/{uid} {
+      allow get: if signedInAs(uid);
+      allow list, delete: if false;
+      allow create: if signedInAs(uid)
+        && request.resource.data.keys().hasOnly([
+          'id', 'userId', 'fullName', 'email', 'college', 'degree',
+          'department', 'graduationYear', 'company', 'jobRole', 'location',
+          'skills', 'about', 'verified', 'directoryVisible', 'mentorship',
+          'links', 'experiences', 'createdAt'
+        ])
+        && request.resource.data.id == uid
+        && request.resource.data.userId == uid
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.skills is list
+        && request.resource.data.verified == false
+        && request.resource.data.directoryVisible is bool
+        && request.resource.data.mentorship is map
+        && request.resource.data.links is map
+        && request.resource.data.experiences is list
+        && request.resource.data.createdAt == request.time;
+      allow update: if signedInAs(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'fullName', 'email', 'college', 'degree', 'department',
+          'graduationYear', 'company', 'jobRole', 'location', 'skills',
+          'about', 'directoryVisible', 'mentorship', 'links', 'experiences',
+          'updatedAt'
+        ])
+        && request.resource.data.id == uid
+        && request.resource.data.userId == uid
+        && request.resource.data.verified == resource.data.verified
+        && request.resource.data.fullName is string
+        && request.resource.data.email is string
+        && request.resource.data.skills is list
+        && request.resource.data.directoryVisible is bool
+        && request.resource.data.mentorship is map
+        && request.resource.data.links is map
+        && request.resource.data.experiences is list
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    match /alumni_directory/{uid} {
+      allow get, list: if roleIs('STUDENT') && resource.data.directoryVisible == true;
+      allow create, update: if signedInAs(uid)
+        && roleIs('ALUMNI')
+        && validDirectoryProfile(uid);
+      allow delete: if signedInAs(uid)
+        && roleIs('ALUMNI')
+        && ownAlumniProfile(uid).directoryVisible == false;
+    }
+
+    match /mentorship_requests/{requestId} {
+      allow get, list: if signedIn()
+        && (resource.data.studentId == request.auth.uid || resource.data.alumniId == request.auth.uid);
+      allow create: if roleIs('STUDENT')
+        && request.resource.data.keys().hasOnly([
+          'id', 'studentId', 'alumniId', 'student', 'alumni', 'topic',
+          'message', 'status', 'requestDate', 'createdAt'
+        ])
+        && request.resource.data.id == requestId
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.alumniId is string
+        && request.resource.data.alumniId != request.auth.uid
+        && exists(/databases/$(database)/documents/alumni_directory/$(request.resource.data.alumniId))
+        && get(/databases/$(database)/documents/alumni_directory/$(request.resource.data.alumniId)).data.directoryVisible == true
+        && exists(/databases/$(database)/documents/student_profiles/$(request.auth.uid))
+        && request.resource.data.student is map
+        && request.resource.data.student.keys().hasOnly(['id', 'fullName', 'department', 'graduationYear'])
+        && request.resource.data.student.id == request.auth.uid
+        && request.resource.data.student.fullName == get(/databases/$(database)/documents/student_profiles/$(request.auth.uid)).data.fullName
+        && request.resource.data.alumni is map
+        && request.resource.data.alumni.keys().hasOnly(['id', 'fullName', 'jobRole', 'company'])
+        && request.resource.data.alumni.id == request.resource.data.alumniId
+        && request.resource.data.alumni.fullName == get(/databases/$(database)/documents/alumni_directory/$(request.resource.data.alumniId)).data.fullName
+        && request.resource.data.message is string
+        && request.resource.data.message.size() > 0
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'pending'
+        && request.resource.data.requestDate == request.time
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          (
+            roleIs('ALUMNI')
+            && resource.data.alumniId == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status in ['accepted', 'rejected']
+          )
+          || (
+            roleIs('STUDENT')
+            && resource.data.studentId == request.auth.uid
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'cancelled'
+          )
+        );
+      allow delete: if false;
+    }
+
+    match /opportunities/{opportunityId} {
+      allow get, list: if signedIn()
+        && (resource.data.status == 'ACTIVE' || resource.data.postedBy == request.auth.uid);
+      allow create: if roleIs('ALUMNI')
+        && request.resource.data.keys().hasOnly([
+          'id', 'title', 'company', 'type', 'role', 'location', 'workMode',
+          'experience', 'experienceLevel', 'skills', 'requiredSkills',
+          'description', 'alumniId', 'alumni', 'postedBy', 'postedDate',
+          'postedAt', 'applicationDeadline', 'externalApplicationUrl',
+          'verifiedReferral', 'status', 'createdAt'
+        ])
+        && request.resource.data.id == opportunityId
+        && request.resource.data.postedBy == request.auth.uid
+        && request.resource.data.alumniId == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.company is string
+        && request.resource.data.role is string
+        && request.resource.data.description is string
+        && request.resource.data.skills is list
+        && request.resource.data.requiredSkills is list
+        && request.resource.data.verifiedReferral == false
+        && request.resource.data.status == 'ACTIVE'
+        && request.resource.data.postedAt == request.time
+        && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /guidance_sessions/{sessionId} {
+      allow get, list: if signedIn()
+        && (
+          (roleIs('STUDENT') && resource.data.available == true)
+          || (roleIs('ALUMNI') && resource.data.alumniId == request.auth.uid)
+          || (
+            roleIs('STUDENT')
+            && exists(/databases/$(database)/documents/session_bookings/$(sessionId))
+            && get(/databases/$(database)/documents/session_bookings/$(sessionId)).data.studentId == request.auth.uid
+          )
+        );
+      allow create: if roleIs('ALUMNI')
+        && request.resource.data.keys().hasOnly([
+          'id', 'alumniId', 'alumni', 'title', 'topic', 'date', 'startTime',
+          'endTime', 'duration', 'mode', 'sessionType', 'description',
+          'available', 'status', 'createdAt'
+        ])
+        && request.resource.data.id == sessionId
+        && request.resource.data.alumniId == request.auth.uid
+        && request.resource.data.alumni is map
+        && request.resource.data.alumni.id == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.topic is string
+        && request.resource.data.date is string
+        && request.resource.data.startTime is string
+        && request.resource.data.endTime is string
+        && request.resource.data.mode is string
+        && request.resource.data.available == true
+        && request.resource.data.status == 'available'
+        && request.resource.data.createdAt == request.time;
+      allow update: if (
+          roleIs('STUDENT')
+          && resource.data.available == true
+          && request.resource.data.available == false
+          && request.resource.data.status == 'booked'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'status', 'updatedAt'])
+          && existsAfter(/databases/$(database)/documents/session_bookings/$(sessionId))
+          && getAfter(/databases/$(database)/documents/session_bookings/$(sessionId)).data.studentId == request.auth.uid
+          && getAfter(/databases/$(database)/documents/session_bookings/$(sessionId)).data.status == 'confirmed'
+          && getAfter(/databases/$(database)/documents/session_bookings/$(sessionId)).data.alumniId == resource.data.alumniId
+        )
+        || (
+          roleIs('STUDENT')
+          && resource.data.available == false
+          && resource.data.status == 'booked'
+          && request.resource.data.available == true
+          && request.resource.data.status == 'available'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'status', 'updatedAt'])
+          && exists(/databases/$(database)/documents/session_bookings/$(sessionId))
+          && get(/databases/$(database)/documents/session_bookings/$(sessionId)).data.studentId == request.auth.uid
+          && get(/databases/$(database)/documents/session_bookings/$(sessionId)).data.status == 'confirmed'
+          && getAfter(/databases/$(database)/documents/session_bookings/$(sessionId)).data.status == 'cancelled'
+        );
+      allow delete: if false;
+    }
+
+    match /session_bookings/{sessionId} {
+      allow get: if signedIn()
+        && (
+          !exists(/databases/$(database)/documents/session_bookings/$(sessionId))
+          || resource.data.studentId == request.auth.uid
+          || resource.data.alumniId == request.auth.uid
+        );
+      allow list: if signedIn()
+        && (resource.data.studentId == request.auth.uid || resource.data.alumniId == request.auth.uid);
+      allow create: if roleIs('STUDENT')
+        && !exists(/databases/$(database)/documents/session_bookings/$(sessionId))
+        && request.resource.data.keys().hasOnly([
+          'id', 'bookingId', 'sessionId', 'studentId', 'student',
+          'alumniId', 'status', 'bookedAt', 'createdAt'
+        ])
+        && request.resource.data.id == sessionId
+        && request.resource.data.bookingId == sessionId
+        && request.resource.data.sessionId == sessionId
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.student is map
+        && request.resource.data.student.keys().hasOnly(['id', 'fullName', 'department', 'graduationYear'])
+        && request.resource.data.student.id == request.auth.uid
+        && request.resource.data.student.fullName == get(/databases/$(database)/documents/student_profiles/$(request.auth.uid)).data.fullName
+        && request.resource.data.status == 'confirmed'
+        && request.resource.data.bookedAt == request.time
+        && request.resource.data.createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/guidance_sessions/$(sessionId))
+        && get(/databases/$(database)/documents/guidance_sessions/$(sessionId)).data.available == true
+        && getAfter(/databases/$(database)/documents/guidance_sessions/$(sessionId)).data.available == false
+        && getAfter(/databases/$(database)/documents/guidance_sessions/$(sessionId)).data.alumniId == request.resource.data.alumniId;
+      allow update: if roleIs('STUDENT')
+        && resource.data.studentId == request.auth.uid
+        && resource.data.status == 'confirmed'
+        && request.resource.data.status == 'cancelled'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/guidance_sessions/$(sessionId)).data.available == true
+        || (
+          roleIs('STUDENT')
+          && resource.data.status == 'cancelled'
+          && request.resource.data.status == 'confirmed'
+          && request.resource.data.studentId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'studentId', 'student', 'status', 'bookedAt', 'createdAt'
+          ])
+          && request.resource.data.student is map
+          && request.resource.data.student.fullName == get(/databases/$(database)/documents/student_profiles/$(request.auth.uid)).data.fullName
+          && request.resource.data.bookedAt == request.time
+          && request.resource.data.createdAt == request.time
+          && get(/databases/$(database)/documents/guidance_sessions/$(sessionId)).data.available == true
+          && getAfter(/databases/$(database)/documents/guidance_sessions/$(sessionId)).data.available == false
+        );
+      allow delete: if false;
+    }
+
+    match /notifications/{notificationId} {
+      allow get, list: if signedIn() && resource.data.userId == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'id', 'userId', 'createdBy', 'title', 'message', 'type',
+          'relatedType', 'relatedId', 'actionUrl', 'actionLabel',
+          'read', 'createdAt'
+        ])
+        && request.resource.data.id == notificationId
+        && request.resource.data.userId is string
+        && request.resource.data.userId != request.auth.uid
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.message is string
+        && request.resource.data.read == false
+        && request.resource.data.createdAt == request.time
+        && relatedNotificationAllowed();
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'updatedAt'])
+        && request.resource.data.read is bool
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+  }
+}

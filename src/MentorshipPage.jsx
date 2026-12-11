@@ -144,6 +144,9 @@ export function MentorshipPage({
   onBookSession,
 }) {
   const [activeTab, setActiveTab] = useState('pending');
+  const [loadedRequests, setLoadedRequests] = useState(null);
+  const [requestLoading, setRequestLoading] = useState(Boolean(onLoad));
+  const [loadError, setLoadError] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
@@ -152,16 +155,54 @@ export function MentorshipPage({
   }, []);
 
   useEffect(() => {
-    onLoad?.();
+    if (!onLoad) return undefined;
+    let cancelled = false;
+    setRequestLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (!cancelled && Array.isArray(result)) setLoadedRequests(result);
+    }).catch((failure) => {
+      if (!cancelled) setLoadError(failure instanceof Error ? failure.message : 'Unable to load mentorship requests.');
+    }).finally(() => {
+      if (!cancelled) setRequestLoading(false);
+    });
+    return () => { cancelled = true; };
   }, [onLoad]);
 
   const tab = REQUEST_TABS.find((item) => item.id === activeTab) || REQUEST_TABS[0];
+  const visibleData = Array.isArray(loadedRequests) ? loadedRequests : requests;
+  const isLoading = loading || requestLoading;
+  const resolvedError = error || loadError;
   const visibleRequests = useMemo(
-    () => (Array.isArray(requests) ? requests : []).filter(
+    () => (Array.isArray(visibleData) ? visibleData : []).filter(
       (request) => String(request.status || '').toLowerCase() === activeTab,
     ),
-    [requests, activeTab],
+    [visibleData, activeTab],
   );
+
+  async function reloadRequests() {
+    if (!onLoad) return;
+    setRequestLoading(true);
+    setLoadError(null);
+    try {
+      const result = await onLoad();
+      if (Array.isArray(result)) setLoadedRequests(result);
+    } catch (failure) {
+      setLoadError(failure instanceof Error ? failure.message : 'Unable to load mentorship requests.');
+    } finally {
+      setRequestLoading(false);
+    }
+  }
+
+  async function cancelRequest(requestId) {
+    if (!onCancelRequest) return null;
+    const result = await onCancelRequest(requestId);
+    setLoadedRequests((current) => Array.isArray(current)
+      ? current.map((request) => request.id === requestId ? { ...request, status: 'cancelled' } : request)
+      : current);
+    await reloadRequests();
+    return result;
+  }
 
   return (
     <div className="student-dashboard mentorship-page">
@@ -212,20 +253,20 @@ export function MentorshipPage({
                 <span>YOUR CONVERSATIONS</span>
                 <h2>{tab.label}</h2>
               </div>
-              {!loading && !error && visibleRequests.length > 0 && (
+              {!isLoading && !resolvedError && visibleRequests.length > 0 && (
                 <span className="mentorship-count">{visibleRequests.length} {visibleRequests.length === 1 ? 'request' : 'requests'}</span>
               )}
             </div>
             <div id="mentorship-tab-panel" role="tabpanel" aria-labelledby={`mentorship-tab-${activeTab}`}>
-              {loading || error || visibleRequests.length === 0 ? (
-                <RequestState loading={loading} error={error} empty={visibleRequests.length === 0 ? tab.empty : null} onRetry={onLoad ? () => onLoad() : null} />
+              {isLoading || resolvedError || visibleRequests.length === 0 ? (
+                <RequestState loading={isLoading} error={resolvedError} empty={visibleRequests.length === 0 ? tab.empty : null} onRetry={onLoad ? reloadRequests : null} />
               ) : (
                 <div className="mentorship-request-list">
                   {visibleRequests.map((request) => (
                     <MentorshipRequestCard
                       request={request}
                       key={request.id}
-                      onCancelRequest={onCancelRequest}
+                      onCancelRequest={cancelRequest}
                       onBookSession={onBookSession}
                     />
                   ))}

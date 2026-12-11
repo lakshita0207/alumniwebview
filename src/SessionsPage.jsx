@@ -303,12 +303,17 @@ export function SessionsPage({
   onCancelBooking,
 }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [loadedSessions, setLoadedSessions] = useState(null);
+  const [loadedBookings, setLoadedBookings] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onSearch));
+  const [initialBookingsLoading, setInitialBookingsLoading] = useState(false);
   const [searched, setSearched] = useState(false);
   const [activeTab, setActiveTab] = useState('available');
   const [selectedSession, setSelectedSession] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [bookingLoadError, setBookingLoadError] = useState(null);
   const [searchLoadError, setSearchLoadError] = useState(null);
+  const [searching, setSearching] = useState(false);
   const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
@@ -317,10 +322,31 @@ export function SessionsPage({
   }, []);
 
   useEffect(() => {
+    if (!onSearch) return undefined;
+    let cancelled = false;
+    setInitialLoading(true);
+    setSearchLoadError(null);
+    Promise.resolve().then(() => onSearch({})).then((result) => {
+      if (!cancelled && Array.isArray(result)) setLoadedSessions(result);
+    }).catch((failure) => {
+      if (!cancelled) setSearchLoadError(failure instanceof Error ? failure.message : 'Unable to load guidance sessions.');
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [onSearch]);
+
+  useEffect(() => {
     if (activeTab !== 'upcoming' || !onLoadBookings) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoadBookings()).catch((loadFailure) => {
+    setInitialBookingsLoading(true);
+    setBookingLoadError(null);
+    Promise.resolve().then(() => onLoadBookings()).then((result) => {
+      if (!cancelled && Array.isArray(result)) setLoadedBookings(result);
+    }).catch((loadFailure) => {
       if (!cancelled) setBookingLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load upcoming sessions.');
+    }).finally(() => {
+      if (!cancelled) setInitialBookingsLoading(false);
     });
     return () => { cancelled = true; };
   }, [activeTab, onLoadBookings]);
@@ -333,14 +359,18 @@ export function SessionsPage({
     setSearched(Object.keys(query).length > 0);
     if (!onSearch) return;
     setSearchLoadError(null);
+    setSearching(true);
     try {
       const result = await onSearch(query);
+      if (Array.isArray(result)) setLoadedSessions(result);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to search guidance sessions.');
       }
     } catch (searchFailure) {
       setSearchLoadError(searchFailure instanceof Error ? searchFailure.message : 'Unable to search guidance sessions.');
+    } finally {
+      setSearching(false);
     }
   }
 
@@ -360,6 +390,10 @@ export function SessionsPage({
       const result = activeTab === 'available'
         ? await onSearch(toQueryFilters(filters))
         : await onLoadBookings();
+      if (Array.isArray(result)) {
+        if (activeTab === 'available') setLoadedSessions(result);
+        else setLoadedBookings(result);
+      }
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load sessions.');
@@ -373,9 +407,35 @@ export function SessionsPage({
     }
   }
 
+  async function reloadBookings() {
+    if (!onLoadBookings) return [];
+    setBookingLoadError(null);
+    const result = await onLoadBookings();
+    if (Array.isArray(result)) setLoadedBookings(result);
+    return result;
+  }
+
+  async function confirmBooking(sessionId) {
+    if (!onConfirmBooking) return null;
+    const result = await onConfirmBooking(sessionId);
+    setLoadedSessions((current) => Array.isArray(current)
+      ? current.filter((session) => session.id !== sessionId)
+      : current);
+    return result;
+  }
+
+  async function cancelBooking(bookingId) {
+    if (!onCancelBooking) return null;
+    return onCancelBooking(bookingId);
+  }
+
   const activeError = activeTab === 'available' ? error || searchLoadError : bookingsError || bookingLoadError;
-  const activeLoading = retrying || (activeTab === 'available' ? loading : bookingsLoading);
-  const activeItems = activeTab === 'available' ? sessions : bookings;
+  const activeLoading = retrying || searching || (activeTab === 'available'
+    ? loading || initialLoading
+    : bookingsLoading || initialBookingsLoading);
+  const activeItems = activeTab === 'available'
+    ? loadedSessions || sessions
+    : loadedBookings || bookings;
   const safeItems = Array.isArray(activeItems) ? activeItems : EMPTY_SESSIONS;
 
   return (
@@ -423,8 +483,8 @@ export function SessionsPage({
                       session={activeTab === 'upcoming' && item.session ? { ...item.session, bookingId: item.bookingId || item.id, bookingStatus: item.status, canCancel: item.canCancel, cancellationAllowed: item.cancellationAllowed } : item}
                       booking={activeTab === 'upcoming'}
                       onBook={setSelectedSession}
-                      onCancelBooking={onCancelBooking}
-                      onRefresh={onLoadBookings}
+                      onCancelBooking={cancelBooking}
+                      onRefresh={reloadBookings}
                     />
                   ))}
                 </div>
@@ -432,7 +492,7 @@ export function SessionsPage({
             </div>
           </section>
           {selectedSession && (
-            <BookingDialog session={selectedSession} onClose={() => setSelectedSession(null)} onConfirmBooking={onConfirmBooking} />
+            <BookingDialog session={selectedSession} onClose={() => setSelectedSession(null)} onConfirmBooking={confirmBooking} />
           )}
           <footer className="dashboard-footer"><span>© AlumniNet</span><span>Good people. Shared roots. A world of possibilities.</span></footer>
         </div>
@@ -514,6 +574,8 @@ export function SessionDetailPage({ session = null, loading = false, error = nul
   const { id } = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [selectedSession, setSelectedSession] = useState(null);
+  const [loadedSession, setLoadedSession] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(onLoad));
   const [detailLoadError, setDetailLoadError] = useState(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -525,13 +587,20 @@ export function SessionDetailPage({ session = null, loading = false, error = nul
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad(id)).catch((loadFailure) => {
+    setDetailLoading(true);
+    setDetailLoadError(null);
+    Promise.resolve().then(() => onLoad(id)).then((result) => {
+      if (!cancelled) setLoadedSession(result?.session || result?.data || result || null);
+    }).catch((loadFailure) => {
       if (!cancelled) setDetailLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load this session.');
+    }).finally(() => {
+      if (!cancelled) setDetailLoading(false);
     });
     return () => { cancelled = true; };
   }, [id, onLoad]);
 
-  const detail = session && String(session.id) === id ? session : null;
+  const suppliedSession = session && String(session.id) === id ? session : null;
+  const detail = loadedSession && String(loadedSession.id) === id ? loadedSession : suppliedSession;
   const resolvedError = error || detailLoadError;
 
   async function retryDetail() {
@@ -540,6 +609,7 @@ export function SessionDetailPage({ session = null, loading = false, error = nul
     setDetailLoadError(null);
     try {
       const result = await onLoad(id);
+      setLoadedSession(result?.session || result?.data || result || null);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load this session.');
@@ -551,6 +621,15 @@ export function SessionDetailPage({ session = null, loading = false, error = nul
     }
   }
 
+  async function confirmSessionBooking(sessionId) {
+    if (!onConfirmBooking) return null;
+    const result = await onConfirmBooking(sessionId);
+    setLoadedSession((current) => current && current.id === sessionId
+      ? { ...current, available: false, status: 'booked' }
+      : current);
+    return result;
+  }
+
   return (
     <div className="student-dashboard sessions-page">
       <Sidebar open={sidebarOpen} activeItem="Guidance Sessions" onNavigate={() => setSidebarOpen(false)} onClose={() => setSidebarOpen(false)} />
@@ -558,8 +637,8 @@ export function SessionDetailPage({ session = null, loading = false, error = nul
         <TopHeader student={null} notifications={[]} unreadCount={null} search="" onSearchChange={() => {}} onMenuOpen={() => setSidebarOpen(true)} />
         <div className="dashboard-content">
           <Link className="session-back-link" to="/student/sessions"><ArrowLeft size={15} />Back to Guidance Sessions</Link>
-          {!detail ? <SessionDetailState loading={loading || retrying} error={resolvedError} onRetry={onLoad ? retryDetail : null} /> : <SessionDetails session={detail} onBook={setSelectedSession} />}
-          {selectedSession && <BookingDialog session={selectedSession} onClose={() => setSelectedSession(null)} onConfirmBooking={onConfirmBooking} />}
+          {!detail ? <SessionDetailState loading={loading || detailLoading || retrying} error={resolvedError} onRetry={onLoad ? retryDetail : null} /> : <SessionDetails session={detail} onBook={setSelectedSession} />}
+          {selectedSession && <BookingDialog session={selectedSession} onClose={() => setSelectedSession(null)} onConfirmBooking={confirmSessionBooking} />}
           <footer className="dashboard-footer"><span>© AlumniNet</span><span>Good people. Shared roots. A world of possibilities.</span></footer>
         </div>
       </main>

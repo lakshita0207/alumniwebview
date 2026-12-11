@@ -22,6 +22,7 @@ function makeDraft(profile) {
     jobRole: profile?.jobRole || '',
     location: profile?.location || '',
     about: profile?.about || '',
+    directoryVisible: profile?.directoryVisible === true,
     skills: Array.isArray(profile?.skills) ? profile.skills.filter((skill) => typeof skill === 'string') : [],
     experiences: Array.isArray(profile?.experiences)
       ? profile.experiences.filter((item) => item && typeof item === 'object').map((item) => ({ ...item }))
@@ -204,6 +205,14 @@ function EditProfileDialog({ profile, onClose, onSave, saving, setSaving, setFee
             </fieldset>
             <fieldset className="alumni-profile-form-section">
               <legend>Mentorship</legend>
+              <label className="alumni-profile-checkbox">
+                <input
+                  type="checkbox"
+                  checked={draft.directoryVisible}
+                  onChange={(event) => setField('directoryVisible', event.target.checked)}
+                />
+                Show my profile in the student alumni directory
+              </label>
               <label className="alumni-profile-wide-field">Areas or topics you can mentor in<input value={draft.mentorship.topics.join(', ')} onChange={(event) => setNested('mentorship', 'topics', event.target.value.split(',').map((topic) => topic.trimStart()))} /></label>
               <div className="alumni-profile-form-grid">
                 <label>Preferred mentorship type<input value={draft.mentorship.preferredType} onChange={(event) => setNested('mentorship', 'preferredType', event.target.value)} /></label>
@@ -241,6 +250,8 @@ export default function AlumniOwnProfilePage({
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [savedProfile, setSavedProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
   const navigate = useNavigate();
   const currentProfile = savedProfile || profile || {};
   const details = currentProfile;
@@ -257,13 +268,30 @@ export default function AlumniOwnProfilePage({
     }
     : {};
   const links = details.links || {};
-  const errorMessage = typeof error === 'string' ? error : error?.message;
-  const notFound = profileNotFound || error?.status === 404;
+  const activeError = loadError || error;
+  const errorMessage = typeof activeError === 'string' ? activeError : activeError?.message;
+  const notFound = profileNotFound || activeError?.status === 404;
 
   useEffect(() => {
     document.title = 'My Profile | AlumniNet';
-    onLoad?.();
     return () => { document.title = 'AlumniNet | Your network, in motion'; };
+  }, []);
+
+  useEffect(() => {
+    if (!onLoad) return undefined;
+    let cancelled = false;
+    setProfileLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (cancelled) return;
+      const loadedProfile = result?.profile || result?.data || result;
+      if (loadedProfile && typeof loadedProfile === 'object') setSavedProfile(loadedProfile);
+    }).catch((loadFailure) => {
+      if (!cancelled) setLoadError(loadFailure);
+    }).finally(() => {
+      if (!cancelled) setProfileLoading(false);
+    });
+    return () => { cancelled = true; };
   }, [onLoad]);
 
   async function uploadPhoto(event) {
@@ -310,16 +338,29 @@ export default function AlumniOwnProfilePage({
             {currentProfile && <button type="button" className="alumni-profile-primary-button" onClick={() => { setFeedback(null); setDialogOpen(true); }}><Pencil size={15} />Edit Profile</button>}
           </header>
           {feedback && <div className={`alumni-profile-feedback is-${feedback.type}`} role={feedback.type === 'error' ? 'alert' : 'status'}>{feedback.message}</div>}
-          {loading ? (
+          {loading || profileLoading ? (
             <div className="dashboard-state alumni-profile-page-state" role="status"><span className="dashboard-spinner" />Loading profile...</div>
           ) : notFound ? (
             <section className="dashboard-section alumni-profile-not-found">
               <span className="alumni-profile-large-icon"><UserRound size={24} /></span>
               <h2>Profile not found</h2>
               <p>Your alumni profile could not be found. Return to your dashboard or try loading it again.</p>
-              <button type="button" className="alumni-profile-secondary-button" onClick={() => onLoad?.()} disabled={!onLoad}>Try again</button>
+              <button type="button" className="alumni-profile-secondary-button" onClick={async () => {
+                if (!onLoad) return;
+                setProfileLoading(true);
+                setLoadError(null);
+                try {
+                  const result = await onLoad();
+                  const loadedProfile = result?.profile || result?.data || result;
+                  if (loadedProfile && typeof loadedProfile === 'object') setSavedProfile(loadedProfile);
+                } catch (loadFailure) {
+                  setLoadError(loadFailure);
+                } finally {
+                  setProfileLoading(false);
+                }
+              }} disabled={!onLoad}>Try again</button>
             </section>
-          ) : error ? (
+          ) : activeError ? (
             <div className="dashboard-state dashboard-state-error alumni-profile-page-state" role="alert">{errorMessage || 'Unable to load your profile. Please try again.'}</div>
           ) : (
             <>

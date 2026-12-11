@@ -157,6 +157,8 @@ export function NotificationsPage({
   onOpenRelated,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loadedNotifications, setLoadedNotifications] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onLoad));
   const [markingAll, setMarkingAll] = useState(false);
   const [actionError, setActionError] = useState('');
   const [loadError, setLoadError] = useState(null);
@@ -169,16 +171,27 @@ export function NotificationsPage({
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad()).catch((loadFailure) => {
+    setInitialLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (!cancelled && Array.isArray(result)) setLoadedNotifications(result);
+    }).catch((loadFailure) => {
       if (!cancelled) setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load notifications.');
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, [onLoad]);
 
-  const items = Array.isArray(notifications) ? notifications : EMPTY_NOTIFICATIONS;
-  const hasUnread = typeof unreadCount === 'number'
-    ? unreadCount > 0
-    : items.some((notification) => notification.read === false || notification.unread === true);
+  const items = Array.isArray(loadedNotifications)
+    ? loadedNotifications
+    : Array.isArray(notifications) ? notifications : EMPTY_NOTIFICATIONS;
+  const isLoading = loading || initialLoading;
+  const hasUnread = loadedNotifications !== null
+    ? items.some((notification) => notification.read === false || notification.unread === true)
+    : typeof unreadCount === 'number'
+      ? unreadCount > 0
+      : items.some((notification) => notification.read === false || notification.unread === true);
 
   async function markAllAsRead() {
     if (!onMarkAllAsRead || markingAll) return;
@@ -190,12 +203,31 @@ export function NotificationsPage({
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to mark notifications as read.');
       }
+      setLoadedNotifications((current) => (Array.isArray(current) ? current : items)
+        .map((notification) => ({ ...notification, read: true, unread: false })));
       setLoadError(null);
     } catch (failure) {
       setActionError(failure instanceof Error ? failure.message : 'Unable to mark notifications as read.');
     } finally {
       setMarkingAll(false);
     }
+  }
+
+  async function markAsRead(notificationId) {
+    if (!onMarkAsRead) return null;
+    const result = await onMarkAsRead(notificationId);
+    setLoadedNotifications((current) => (Array.isArray(current) ? current : items).map((notification) => (
+      notification.id === notificationId ? { ...notification, read: true, unread: false } : notification
+    )));
+    return result;
+  }
+
+  async function deleteNotification(notificationId) {
+    if (!onDelete) return null;
+    const result = await onDelete(notificationId);
+    setLoadedNotifications((current) => (Array.isArray(current) ? current : items)
+      .filter((notification) => notification.id !== notificationId));
+    return result;
   }
 
   return (
@@ -205,7 +237,7 @@ export function NotificationsPage({
         <TopHeader
           student={null}
           notifications={items}
-          unreadCount={typeof unreadCount === 'number' ? unreadCount : items.filter((item) => item.read === false || item.unread === true).length}
+          unreadCount={typeof unreadCount === 'number' && loadedNotifications === null ? unreadCount : items.filter((item) => item.read === false || item.unread === true).length}
           search=""
           onSearchChange={() => {}}
           onMenuOpen={() => setSidebarOpen(true)}
@@ -223,28 +255,28 @@ export function NotificationsPage({
           <section className="dashboard-section notifications-section" aria-label="Notifications">
             <div className="notifications-section-heading">
               <div><span>YOUR UPDATES</span><h2>All notifications</h2></div>
-              {!loading && !error && items.length > 0 && <span className="notifications-count">{items.length} notifications</span>}
+              {!isLoading && !error && items.length > 0 && <span className="notifications-count">{items.length} notifications</span>}
               <button
                 className="notifications-mark-all"
                 type="button"
                 onClick={markAllAsRead}
-                disabled={!hasUnread || !onMarkAllAsRead || loading || markingAll}
+                disabled={!hasUnread || !onMarkAllAsRead || isLoading || markingAll}
               >
                 <Check size={14} />
                 {markingAll ? 'Marking...' : 'Mark all as read'}
               </button>
             </div>
             {actionError && <p className="notifications-action-error" role="alert">{actionError}</p>}
-            {loading || error || loadError || items.length === 0 ? (
-              <NotificationsState loading={loading} error={error || loadError} empty={items.length === 0} onRetry={onLoad ? async () => { setLoadError(null); try { await onLoad(); } catch (failure) { setLoadError(failure instanceof Error ? failure.message : 'Unable to load notifications.'); } } : null} />
+            {isLoading || error || loadError || items.length === 0 ? (
+              <NotificationsState loading={isLoading} error={error || loadError} empty={items.length === 0} onRetry={onLoad ? async () => { setLoadError(null); setInitialLoading(true); try { const result = await onLoad(); if (Array.isArray(result)) setLoadedNotifications(result); } catch (failure) { setLoadError(failure instanceof Error ? failure.message : 'Unable to load notifications.'); } finally { setInitialLoading(false); } } : null} />
             ) : (
               <div className="notification-page-list">
                 {items.map((notification) => (
                   <NotificationItem
                     notification={notification}
                     key={notification.id}
-                    onMarkAsRead={onMarkAsRead}
-                    onDelete={onDelete}
+                    onMarkAsRead={markAsRead}
+                    onDelete={deleteNotification}
                     onOpenRelated={onOpenRelated}
                   />
                 ))}

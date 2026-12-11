@@ -1,0 +1,313 @@
+{
+  "users": {
+    "user_stu_001": {
+      "id": "user_stu_001",
+      "fullName": "Aarav Mehta",
+      "email": "aarav.mehta@example.com",
+      "role": "STUDENT",
+      "createdAt": "2026-11-01"
+    },
+    "user_alum_001": {
+      "id": "user_alum_001",
+      "fullName": "Rhea Malhotra",
+      "email": "rhea.malhotra@example.com",
+      "role": "ALUMNI",
+      "createdAt": "2026-10-20"
+    }
+  },
+  "student_profiles": {
+    "student_001": {
+      "id": "student_001",
+      "userId": "user_stu_001",
+      "fullName": "Aarav Mehta",
+      "email": "aarav.mehta@example.com",
+      "college": "Northstar Institute of Technology",
+      "department": "Computer Science",
+      "graduationYear": 2027,
+      "location": "Bengaluru",
+      "currentYear": "3rd year",
+      "program": "B.Tech Computer Science",
+      "skills": ["Java", "React", "SQL"],
+      "bio": "Fictional student interested in software engineering."
+    }
+  },
+  "alumni_profiles": {
+    "alumni_001": {
+      "id": "alumni_001",
+      "userId": "user_alum_001",
+      "fullName": "Rhea Malhotra",
+      "email": "rhea.malhotra@example.com",
+      "college": "Northstar Institute of Technology",
+      "degree": "B.Tech Computer Science",
+      "department": "Computer Science",
+      "graduationYear": 2022,
+      "company": "CloudNova Technologies",
+      "jobRole": "Software Engineer",
+      "location": "Bengaluru",
+      "skills": ["Java", "Spring Boot", "Microservices"],
+      "about": "Fictional software engineer interested in mentoring students.",
+      "verified": true,
+      "mentorship": {
+        "topics": ["Backend development", "Interview preparation"],
+        "preferredType": "Online",
+        "description": "Career guidance for early-career developers.",
+        "availability": "Weekends"
+      },
+      "links": {
+        "linkedin": "",
+        "portfolio": "",
+        "github": "",
+        "other": ""
+      },
+      "experiences": [
+        {
+          "company": "CloudNova Technologies",
+          "jobRole": "Software Engineer",
+          "startDate": "2022-07-01",
+          "endDate": "",
+          "description": "Builds fictional backend services."
+        }
+      ]
+    }
+  },
+  "alumni_verifications": {
+    "verification_001": {
+      "id": "verification_001",
+      "alumniId": "alumni_001",
+      "userId": "user_alum_001",
+      "fullName": "Rhea Malhotra",
+      "email": "rhea.malhotra@example.com",
+      "company": "CloudNova Technologies",
+      "graduationYear": 2022,
+      "status": "APPROVED",
+      "verifiedAt": "2026-10-25",
+      "remarks": "Fictional sample verification."
+    }
+  },
+  "opportunities": {
+    "opp_001": {
+      "id": "opp_001",
+      "title": "Backend Developer Intern",
+      "company": "PixelForge Labs",
+      "type": "Internship",
+      "role": "Backend Developer Intern",
+      "location": "Remote",
+      "workMode": "Remote",
+      "experienceLevel": "Entry level",
+      "experience": "Entry level",
+      "skills": ["Java", "Spring Boot", "SQL"],
+      "requiredSkills": ["Java", "Spring Boot", "SQL"],
+      "description": "Fictional internship building REST APIs.",
+      "alumniId": "user_alum_001",
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies"
+      },
+      "postedBy": "user_alum_001",
+      "postedDate": "2026-11-20",
+      "applicationDeadline": "2026-12-20",
+      "externalApplicationUrl": "https://example.com/backend-intern",
+      "verifiedReferral": true,
+      "status": "ACTIVE"
+    },
+    "opp_002": {
+      "id": "opp_002",
+      "title": "Frontend Developer",
+      "company": "PixelForge Labs",
+      "type": "Job",
+      "role": "Frontend Developer",
+      "location": "Bengaluru",
+      "workMode": "Hybrid",
+      "experienceLevel": "Entry level",
+      "experience": "Entry level",
+      "skills": ["React", "JavaScript", "CSS"],
+      "requiredSkills": ["React", "JavaScript", "CSS"],
+      "description": "Fictional role building accessible web interfaces.",
+      "alumniId": "user_alum_001",
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies"
+      },
+      "postedBy": "user_alum_001",
+      "postedDate": "2026-11-22",
+      "applicationDeadline": "2026-12-28",
+      "externalApplicationUrl": "https://example.com/frontend-role",
+      "verifiedReferral": false,
+      "status": "ACTIVE"
+    }
+  },
+  "mentorship_requests": {
+    "request_001": {
+      "id": "request_001",
+      "studentId": "user_stu_001",
+      "alumniId": "user_alum_001",
+      "student": {
+        "id": "student_001",
+        "fullName": "Aarav Mehta",
+        "department": "Computer Science",
+        "graduationYear": 2027
+      },
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies"
+      },
+      "topic": "Java backend development",
+      "message": "Fictional request for backend-development guidance.",
+      "status": "accepted",
+      "requestDate": "2026-11-15",
+      "createdAt": "2026-11-15"
+    },
+    "request_002": {
+      "id": "request_002",
+      "studentId": "user_stu_001",
+      "alumniId": "user_alum_001",
+      "student": {
+        "id": "student_001",
+        "fullName": "Aarav Mehta",
+        "department": "Computer Science",
+        "graduationYear": 2027
+      },
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies"
+      },
+      "topic": "Interview preparation",
+      "message": "Fictional request for interview preparation advice.",
+      "status": "pending",
+      "requestDate": "2026-11-18",
+      "createdAt": "2026-11-18"
+    }
+  },
+  "guidance_sessions": {
+    "session_001": {
+      "id": "session_001",
+      "alumniId": "user_alum_001",
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies",
+        "location": "Bengaluru",
+        "avatarUrl": ""
+      },
+      "title": "Java Backend Career Roadmap",
+      "topic": "Java backend development",
+      "description": "Fictional guidance session about Java and Spring Boot careers.",
+      "date": "2026-12-05",
+      "startTime": "16:00",
+      "endTime": "17:00",
+      "duration": "60 minutes",
+      "mode": "Online",
+      "sessionType": "Career guidance",
+      "available": true,
+      "status": "available"
+    },
+    "session_002": {
+      "id": "session_002",
+      "alumniId": "user_alum_001",
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies",
+        "location": "Bengaluru",
+        "avatarUrl": ""
+      },
+      "title": "Resume and Interview Preparation",
+      "topic": "Interview preparation",
+      "description": "Fictional session covering resumes and technical interviews.",
+      "date": "2026-12-10",
+      "startTime": "17:00",
+      "endTime": "18:00",
+      "duration": "60 minutes",
+      "mode": "Online",
+      "sessionType": "Career guidance",
+      "available": true,
+      "status": "available"
+    }
+  },
+  "session_bookings": {
+    "booking_001": {
+      "id": "booking_001",
+      "bookingId": "booking_001",
+      "sessionId": "session_001",
+      "studentId": "user_stu_001",
+      "alumniId": "user_alum_001",
+      "status": "confirmed",
+      "bookedAt": "2026-11-20",
+      "canCancel": true,
+      "title": "Java Backend Career Roadmap",
+      "topic": "Java backend development",
+      "date": "2026-12-05",
+      "startTime": "16:00",
+      "endTime": "17:00",
+      "mode": "Online",
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies",
+        "location": "Bengaluru"
+      }
+    },
+    "booking_002": {
+      "id": "booking_002",
+      "bookingId": "booking_002",
+      "sessionId": "session_002",
+      "studentId": "user_stu_001",
+      "alumniId": "user_alum_001",
+      "status": "pending",
+      "bookedAt": "2026-11-21",
+      "canCancel": true,
+      "title": "Resume and Interview Preparation",
+      "topic": "Interview preparation",
+      "date": "2026-12-10",
+      "startTime": "17:00",
+      "endTime": "18:00",
+      "mode": "Online",
+      "alumni": {
+        "id": "alumni_001",
+        "fullName": "Rhea Malhotra",
+        "jobRole": "Software Engineer",
+        "company": "CloudNova Technologies",
+        "location": "Bengaluru"
+      }
+    }
+  },
+  "notifications": {
+    "notification_001": {
+      "id": "notification_001",
+      "userId": "user_stu_001",
+      "title": "Mentorship request accepted",
+      "message": "Your fictional mentorship request was accepted.",
+      "type": "mentorship",
+      "read": false,
+      "createdAt": "2026-11-20",
+      "relatedType": "mentorship",
+      "relatedId": "request_001",
+      "actionUrl": "/student/mentorship",
+      "actionLabel": "View request"
+    },
+    "notification_002": {
+      "id": "notification_002",
+      "userId": "user_alum_001",
+      "title": "New mentorship request",
+      "message": "A fictional student sent a mentorship request.",
+      "type": "mentorship",
+      "read": false,
+      "createdAt": "2026-11-21",
+      "relatedType": "mentorship",
+      "relatedId": "request_002",
+      "actionUrl": "/alumni/mentorship",
+      "actionLabel": "View request"
+    }
+  }
+}

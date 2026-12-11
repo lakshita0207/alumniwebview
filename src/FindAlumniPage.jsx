@@ -177,6 +177,9 @@ export function FindAlumniPage({
   onViewProfile,
 }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [loadedAlumni, setLoadedAlumni] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onLoad));
+  const [loadError, setLoadError] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [headerSearch, setHeaderSearch] = useState('');
   const [searching, setSearching] = useState(false);
@@ -190,8 +193,14 @@ export function FindAlumniPage({
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad()).catch((loadFailure) => {
-      if (!cancelled) setSearchError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load alumni.');
+    setInitialLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (!cancelled && Array.isArray(result)) setLoadedAlumni(result);
+    }).catch((loadFailure) => {
+      if (!cancelled) setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load alumni.');
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, [onLoad]);
@@ -213,6 +222,7 @@ export function FindAlumniPage({
     setSearchError(null);
     try {
       const result = await onSearch(query);
+      if (Array.isArray(result)) setLoadedAlumni(result);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to search alumni.');
@@ -235,6 +245,7 @@ export function FindAlumniPage({
       setSearchError(null);
       try {
         const result = await onLoad();
+        if (Array.isArray(result)) setLoadedAlumni(result);
         if (result?.success === false || result?.ok === false || result?.error
           || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
           throw new Error(result?.message || result?.error || 'Unable to load alumni.');
@@ -250,7 +261,9 @@ export function FindAlumniPage({
   }
 
   const alumniResults = Array.isArray(alumni) ? alumni : EMPTY_ALUMNI;
-  const resolvedError = error || searchError;
+  const displayedAlumni = loadedAlumni || alumniResults;
+  const resolvedError = error || loadError || searchError;
+  const isLoading = loading || initialLoading || searching;
 
   return (
     <div className="student-dashboard find-alumni-page">
@@ -274,7 +287,7 @@ export function FindAlumniPage({
             <div>
               <span className="dashboard-date">GROW YOUR NETWORK</span>
               <h1>Find Alumni</h1>
-              <p>Connect with verified alumni and learn from their experience.</p>
+              <p>Connect with alumni who choose to share their profiles and experience.</p>
             </div>
             <span className="find-alumni-heading-icon" aria-hidden="true"><UsersRound size={22} /></span>
           </header>
@@ -283,11 +296,11 @@ export function FindAlumniPage({
             onChange={updateFilter}
             onSearch={submitSearch}
             onClear={clearFilters}
-            busy={searching || loading}
+            busy={isLoading}
           />
           <AlumniResults
-            alumni={alumniResults}
-            loading={loading || searching}
+            alumni={displayedAlumni}
+            loading={isLoading}
             error={resolvedError}
             onRequestMentorship={onRequestMentorship}
             onViewProfile={onViewProfile}

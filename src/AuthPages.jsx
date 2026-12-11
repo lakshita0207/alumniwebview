@@ -17,7 +17,7 @@ const alumniPhoto = 'https://images.unsplash.com/photo-1521737711867-e3b97375f90
 function AuthBrand({ light = false }) {
   return (
     <Link className={`brand${light ? ' brand-light' : ''}`} to="/" aria-label="AlumniNet home">
-      <span className="brand-mark"><Network size={19} strokeWidth={2.3} /></span>
+      <span className="brand-mark"><img src={`${import.meta.env.BASE_URL}alumninet-logo.svg`} alt="" /></span>
       <span>alumni<span className="brand-accent">net</span></span>
     </Link>
   );
@@ -122,10 +122,28 @@ function FormFooter({ children }) {
   return <p className="auth-form-footer">{children}</p>;
 }
 
-export function LoginForm({ onLogin }) {
+function dashboardPath(role) {
+  const destinations = {
+    student: '/student/dashboard',
+    alumni: '/alumni/dashboard',
+  };
+  return destinations[String(role || '').toLowerCase()];
+}
+
+function navigateToDashboard(navigate, result, fallbackRole) {
+  const role = result?.user?.role || result?.role || fallbackRole;
+  const destination = dashboardPath(role);
+  if (!destination) {
+    throw new Error('Choose Student or Alumni to continue.');
+  }
+  navigate(destination, { replace: true });
+}
+
+export function LoginForm({ onLogin, onGoogleSignIn }) {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('STUDENT');
   const [remember, setRemember] = useState(false);
   const [errors, setErrors] = useState({});
   const [status, setStatus] = useState({ type: '', message: '' });
@@ -150,30 +168,42 @@ export function LoginForm({ onLogin }) {
     }
 
     if (!onLogin) {
-      setStatus({ type: 'info', message: 'Authentication is not connected yet. Your details have not been submitted.' });
+      setStatus({ type: 'error', message: 'Firebase sign-in is not available. Check your Firebase configuration.' });
       return;
     }
 
     setStatus({ type: '', message: '' });
     setLoading(true);
     try {
-      const result = await onLogin({ email: email.trim(), password, remember });
+      const result = await onLogin({ email: email.trim(), password, remember, role });
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to sign in. Please try again.');
       }
-      const role = String(result?.user?.role || result?.role || '').toLowerCase();
-      const destinations = {
-        student: '/student/dashboard',
-        alumni: '/alumni/dashboard',
-        admin: '/admin/dashboard',
-      };
-      if (!destinations[role]) {
-        throw new Error('The account role was not provided by the authentication service.');
-      }
-      navigate(destinations[role], { replace: true });
+      navigateToDashboard(navigate, result, role);
     } catch (error) {
       setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to sign in. Please try again.' });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    if (!onGoogleSignIn) {
+      setStatus({ type: 'error', message: 'Google sign-in is unavailable. Check your Firebase configuration.' });
+      return;
+    }
+
+    setStatus({ type: '', message: '' });
+    setLoading(true);
+    try {
+      const result = await onGoogleSignIn({ role, remember });
+      if (result?.success === false || result?.ok === false || result?.error) {
+        throw new Error(result?.message || result?.error || 'Unable to sign in with Google.');
+      }
+      navigateToDashboard(navigate, result, role);
+    } catch (error) {
+      setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to sign in with Google.' });
     } finally {
       setLoading(false);
     }
@@ -186,11 +216,20 @@ export function LoginForm({ onLogin }) {
         <FormFeedback status={status} />
         <FormInput id="login-email" label="Email Address" type="email" value={email} onChange={(event) => updateLoginField('email', setEmail, event.target.value)} error={errors.email} autoComplete="email" placeholder="you@college.edu" />
         <PasswordInput name="login-password" value={password} onChange={(event) => updateLoginField('password', setPassword, event.target.value)} error={errors.password} />
+        <FormInput id="login-role" label="Account type" value={role} onChange={(event) => { setRole(event.target.value); setStatus({ type: '', message: '' }); }} required>
+          <option value="STUDENT">Student</option>
+          <option value="ALUMNI">Alumni</option>
+        </FormInput>
         <div className="login-options">
           <label className="auth-checkbox"><input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} /><span className="checkbox-visual" /><span>Remember me</span></label>
-          <button className="auth-text-button" type="button" onClick={() => setStatus({ type: 'info', message: 'Password recovery will be available when AlumniNet authentication is connected.' })}>Forgot password?</button>
+          <button className="auth-text-button" type="button" onClick={() => setStatus({ type: 'info', message: 'Password reset is not connected yet.' })}>Forgot password?</button>
         </div>
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? <><span className="auth-spinner" /> Signing in...</> : <>Login <ArrowRight size={17} /></>}</button>
+        <div className="auth-divider"><span>or</span></div>
+        <button className="auth-google-button" type="button" onClick={handleGoogleSignIn} disabled={loading}>
+          {loading ? <span className="auth-spinner auth-spinner-dark" /> : <span className="auth-google-mark" aria-hidden="true">G</span>}
+          Continue with Google
+        </button>
         <FormFooter>Don't have an account? <Link to="/register">Create Account</Link></FormFooter>
       </form>
     </>
@@ -218,22 +257,9 @@ export function RoleSelector({ value, onChange }) {
   );
 }
 
-const registrationDefaults = {
-  fullName: '',
-  email: '',
-  password: '',
-  confirmPassword: '',
-  college: '',
-  department: '',
-  graduationYear: '',
-  location: '',
-  currentYear: '',
-  company: '',
-  jobRole: '',
-  skills: '',
-};
+const registrationDefaults = { fullName: '', email: '', password: '', confirmPassword: '' };
 
-export function RegisterForm({ onRegister }) {
+export function RegisterForm({ onRegister, onGoogleSignIn }) {
   const navigate = useNavigate();
   const location = useLocation();
   const initialRole = new URLSearchParams(location.search).get('role') === 'alumni' ? 'alumni' : 'student';
@@ -263,14 +289,11 @@ export function RegisterForm({ onRegister }) {
   async function handleSubmit(event) {
     event.preventDefault();
     const nextErrors = {};
-    const requiredFields = ['fullName', 'email', 'password', 'confirmPassword', 'college', 'department', 'graduationYear', 'location'];
-    if (role === 'student') requiredFields.push('currentYear');
-    if (role === 'alumni') requiredFields.push('company', 'jobRole');
+    const requiredFields = ['fullName', 'email', 'password', 'confirmPassword'];
     requiredFields.forEach((field) => {
       if (!values[field].trim()) nextErrors[field] = 'This field is required.';
     });
     if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) nextErrors.email = 'Enter a valid email address.';
-    if (values.graduationYear && (!/^\d{4}$/.test(values.graduationYear) || Number(values.graduationYear) < 1950 || Number(values.graduationYear) > new Date().getFullYear() + 8)) nextErrors.graduationYear = 'Enter a valid graduation year.';
     if (values.password && values.password.length < 8) nextErrors.password = 'Use at least 8 characters.';
     if (values.confirmPassword && values.password !== values.confirmPassword) nextErrors.confirmPassword = 'Passwords do not match.';
     if (!termsAccepted) nextErrors.terms = 'Please accept the terms to continue.';
@@ -282,7 +305,7 @@ export function RegisterForm({ onRegister }) {
     }
 
     if (!onRegister) {
-      setStatus({ type: 'info', message: 'Registration is not connected yet. Your details have not been submitted.' });
+      setStatus({ type: 'error', message: 'Firebase registration is not available. Check your Firebase configuration.' });
       return;
     }
 
@@ -296,7 +319,7 @@ export function RegisterForm({ onRegister }) {
       if (!confirmed || result?.success === false || result?.ok === false || result?.error) {
         throw new Error(result?.message || result?.error || 'Unable to create your account. Please try again.');
       }
-      navigate('/login', { replace: true });
+      navigateToDashboard(navigate, result, role);
     } catch (error) {
       setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to create your account. Please try again.' });
     } finally {
@@ -306,62 +329,64 @@ export function RegisterForm({ onRegister }) {
 
   const [termsAccepted, setTermsAccepted] = useState(false);
 
+  async function handleGoogleSignIn() {
+    if (!termsAccepted) {
+      setErrors((current) => ({ ...current, terms: 'Please accept the terms to continue.' }));
+      setStatus({ type: 'error', message: 'Please accept the terms to continue.' });
+      return;
+    }
+
+    if (!onGoogleSignIn) {
+      setStatus({ type: 'error', message: 'Google sign-in is unavailable. Check your Firebase configuration.' });
+      return;
+    }
+
+    setStatus({ type: '', message: '' });
+    setLoading(true);
+    try {
+      const result = await onGoogleSignIn({ role });
+      if (result?.success === false || result?.ok === false || result?.error) {
+        throw new Error(result?.message || result?.error || 'Unable to sign in with Google.');
+      }
+      navigateToDashboard(navigate, result, role);
+    } catch (error) {
+      setStatus({ type: 'error', message: error instanceof Error ? error.message : 'Unable to sign in with Google.' });
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <>
       <AuthHeading eyebrow="FIND YOUR PEOPLE" title="Create Your AlumniNet Account" description="Join your college community and build meaningful professional connections." />
       <form className="auth-form register-form" onSubmit={handleSubmit} noValidate>
         <FormFeedback status={status} />
         <RoleSelector value={role} onChange={(nextRole) => { setRole(nextRole); setErrors({}); setStatus({ type: '', message: '' }); }} />
-        <div className="auth-form-grid">
-          <FormInput id="register-full-name" label="Full Name" value={values.fullName} onChange={updateField} error={errors.fullName} autoComplete="name" placeholder="Your full name" />
-          <FormInput id="register-email" label="Email Address" type="email" value={values.email} onChange={updateField} error={errors.email} autoComplete="email" placeholder="name@gmail.com" />
-          <PasswordInput name="register-password" label="Password" value={values.password} onChange={updateField} error={errors.password} autoComplete="new-password" />
-          <PasswordInput name="register-confirm-password" label="Confirm Password" value={values.confirmPassword} onChange={updateField} error={errors.confirmPassword} autoComplete="new-password" />
-          <FormInput id="register-college" label="College / University" value={values.college} onChange={updateField} error={errors.college} autoComplete="organization" placeholder="Your college or university" />
-          <FormInput id="register-department" label="Department / Course" value={values.department} onChange={updateField} error={errors.department} placeholder="e.g. Computer Science" />
-          <FormInput id="register-graduation-year" label={role === 'student' ? 'Graduation / Expected Graduation Year' : 'Graduation Year'} type="number" inputMode="numeric" min="1950" max={new Date().getFullYear() + 8} value={values.graduationYear} onChange={updateField} error={errors.graduationYear} placeholder={role === 'student' ? 'e.g. 2027' : 'e.g. 2020'} />
-          <FormInput id="register-location" label="Current Location" value={values.location} onChange={updateField} error={errors.location} autoComplete="address-level2" placeholder="City, country" />
-          {role === 'student' ? (
-            <FormInput id="register-current-year" label="Current Semester / Year" value={values.currentYear} onChange={updateField} error={errors.currentYear}>
-              <option value="">Select your current year</option>
-              <option value="1st year">1st year</option>
-              <option value="2nd year">2nd year</option>
-              <option value="3rd year">3rd year</option>
-              <option value="4th year">4th year</option>
-              <option value="5th year">5th year</option>
-              <option value="Semester 1">Semester 1</option>
-              <option value="Semester 2">Semester 2</option>
-              <option value="Semester 3">Semester 3</option>
-              <option value="Semester 4">Semester 4</option>
-              <option value="Semester 5">Semester 5</option>
-              <option value="Semester 6">Semester 6</option>
-              <option value="Semester 7">Semester 7</option>
-              <option value="Semester 8">Semester 8</option>
-              <option value="Other">Other</option>
-            </FormInput>
-          ) : (
-            <>
-              <FormInput id="register-company" label="Current Company" value={values.company} onChange={updateField} error={errors.company} autoComplete="organization" placeholder="Where you work" />
-              <FormInput id="register-job-role" label="Job Role" value={values.jobRole} onChange={updateField} error={errors.jobRole} placeholder="e.g. Software Engineer" />
-              <FormInput id="register-skills" label="Skills" value={values.skills} onChange={updateField} error={errors.skills} required={false} placeholder="e.g. Product strategy, Java" />
-            </>
-          )}
-        </div>
+        <FormInput id="register-full-name" label="Full Name" value={values.fullName} onChange={updateField} error={errors.fullName} autoComplete="name" placeholder="Your full name" />
+        <FormInput id="register-email" label="Email Address" type="email" value={values.email} onChange={updateField} error={errors.email} autoComplete="email" placeholder="name@gmail.com" />
+        <PasswordInput name="register-password" label="Password" value={values.password} onChange={updateField} error={errors.password} autoComplete="new-password" />
+        <PasswordInput name="register-confirm-password" label="Confirm Password" value={values.confirmPassword} onChange={updateField} error={errors.confirmPassword} autoComplete="new-password" />
+        <p className="auth-feedback auth-feedback-info" role="note">Your account and starter profile are saved to Firebase. You can add more profile details after signing in.</p>
         <div className="terms-row">
           <label className="auth-checkbox"><input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} aria-invalid={Boolean(errors.terms)} aria-describedby={errors.terms ? 'register-terms-error' : undefined} /><span className="checkbox-visual" /><span>I agree to the <a href="#terms" onClick={(event) => event.preventDefault()}>Terms and Conditions</a></span></label>
           {errors.terms && <span className="auth-field-error" id="register-terms-error">{errors.terms}</span>}
         </div>
         <button className="auth-submit" type="submit" disabled={loading}>{loading ? <><span className="auth-spinner" /> Creating account...</> : <>Create Account <ArrowRight size={17} /></>}</button>
-        <FormFooter>Already have an account? <Link to="/login">Login</Link></FormFooter>
+        <div className="auth-divider"><span>or</span></div>
+        <button className="auth-google-button" type="button" onClick={handleGoogleSignIn} disabled={loading}>
+          {loading ? <span className="auth-spinner auth-spinner-dark" /> : <span className="auth-google-mark" aria-hidden="true">G</span>}
+          Continue with Google
+        </button>
+        <FormFooter>Already have an account? <Link to="/login">Log in</Link></FormFooter>
       </form>
     </>
   );
 }
 
-export function LoginPage({ onLogin }) {
-  return <AuthLayout mode="login"><LoginForm onLogin={onLogin} /></AuthLayout>;
+export function LoginPage({ onLogin, onGoogleSignIn }) {
+  return <AuthLayout mode="login"><LoginForm onLogin={onLogin} onGoogleSignIn={onGoogleSignIn} /></AuthLayout>;
 }
 
-export function RegisterPage({ onRegister }) {
-  return <AuthLayout mode="register"><RegisterForm onRegister={onRegister} /></AuthLayout>;
+export function RegisterPage({ onRegister, onGoogleSignIn }) {
+  return <AuthLayout mode="register"><RegisterForm onRegister={onRegister} onGoogleSignIn={onGoogleSignIn} /></AuthLayout>;
 }

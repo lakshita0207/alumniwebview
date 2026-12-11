@@ -32,6 +32,7 @@ export function StudentProfilePage({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [loadError, setLoadError] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
 
   useEffect(() => {
     setProfileState(profile || {});
@@ -46,8 +47,19 @@ export function StudentProfilePage({
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad()).catch((loadFailure) => {
+    setProfileLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (cancelled) return;
+      const loadedProfile = result?.profile || result?.data || result;
+      if (loadedProfile && typeof loadedProfile === 'object') {
+        setProfileState(loadedProfile);
+        setDraft(loadedProfile);
+      }
+    }).catch((loadFailure) => {
       if (!cancelled) setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load profile information.');
+    }).finally(() => {
+      if (!cancelled) setProfileLoading(false);
     });
     return () => { cancelled = true; };
   }, [onLoad]);
@@ -89,7 +101,9 @@ export function StudentProfilePage({
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to save profile changes.');
       }
-      setProfileState(draft);
+      const savedProfile = result?.profile || result?.data || draft;
+      setProfileState(savedProfile);
+      setDraft(savedProfile);
       setEditing(false);
       setNotice('Profile updated.');
     } catch (saveError) {
@@ -121,10 +135,25 @@ export function StudentProfilePage({
           {notice && <div className="student-profile-notice" role="status">{notice}</div>}
           {(error || loadError || profileError) && <div className="dashboard-state dashboard-state-error student-profile-error" role="alert">
             <span>{error || loadError || (typeof profileError === 'string' ? profileError : profileError?.message) || 'Unable to load profile information.'}</span>
-            {onLoad && <button type="button" className="dashboard-primary-button student-profile-retry" onClick={async () => { setLoadError(null); try { await onLoad(); } catch (loadFailure) { setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load profile information.'); } }}>Retry</button>}
+            {onLoad && <button type="button" className="dashboard-primary-button student-profile-retry" onClick={async () => {
+              setLoadError(null);
+              setProfileLoading(true);
+              try {
+                const result = await onLoad();
+                const loadedProfile = result?.profile || result?.data || result;
+                if (loadedProfile && typeof loadedProfile === 'object') {
+                  setProfileState(loadedProfile);
+                  setDraft(loadedProfile);
+                }
+              } catch (loadFailure) {
+                setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load profile information.');
+              } finally {
+                setProfileLoading(false);
+              }
+            }}>Retry</button>}
           </div>}
 
-          {loading ? (
+          {loading || profileLoading ? (
             <div className="dashboard-section dashboard-state" role="status"><span className="dashboard-spinner" />Loading profile...</div>
           ) : editing ? (
             <form className="dashboard-section student-profile-editor" onSubmit={saveProfile}>

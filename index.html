@@ -6,11 +6,20 @@
     <meta name="theme-color" content="#f7f8f5" />
     <meta name="description" content="AlumniNet connects students with verified alumni for mentorship, career guidance, internships and meaningful professional connections." />
     <title>AlumniNet | Your network, in motion</title>
+    <link rel="icon" type="image/svg+xml" href="/alumninet-logo.svg" />
+    <link rel="apple-touch-icon" href="/alumninet-logo.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <script type="module">
+      const redirectPath = new URLSearchParams(window.location.search).get('redirect');
+      const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+      if (redirectPath?.startsWith('/') && !redirectPath.startsWith('//')) {
+        window.history.replaceState(null, '', `${basePath}${redirectPath}`);
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

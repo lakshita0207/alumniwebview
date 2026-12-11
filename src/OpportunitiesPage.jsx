@@ -232,6 +232,9 @@ export function OpportunitiesPage({
   onApply,
 }) {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [loadedOpportunities, setLoadedOpportunities] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onLoad));
+  const [loadError, setLoadError] = useState(null);
   const [searched, setSearched] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searching, setSearching] = useState(false);
@@ -245,8 +248,14 @@ export function OpportunitiesPage({
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad()).catch((loadFailure) => {
-      if (!cancelled) setSearchError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load opportunities.');
+    setInitialLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (!cancelled && Array.isArray(result)) setLoadedOpportunities(result);
+    }).catch((loadFailure) => {
+      if (!cancelled) setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load opportunities.');
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, [onLoad]);
@@ -262,6 +271,7 @@ export function OpportunitiesPage({
     setSearching(true);
     try {
       const result = await onSearch(query);
+      if (Array.isArray(result)) setLoadedOpportunities(result);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to search opportunities.');
@@ -284,6 +294,7 @@ export function OpportunitiesPage({
     setSearching(true);
     try {
       const result = onLoad ? await onLoad() : await onSearch?.(toQueryFilters(filters));
+      if (Array.isArray(result)) setLoadedOpportunities(result);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load opportunities.');
@@ -295,8 +306,9 @@ export function OpportunitiesPage({
     }
   }
 
-  const resolvedError = error || searchError;
-  const isLoading = loading || searching;
+  const resolvedError = error || loadError || searchError;
+  const isLoading = loading || initialLoading || searching;
+  const displayedOpportunities = loadedOpportunities || opportunities;
 
   return (
     <div className="student-dashboard opportunities-page">
@@ -316,12 +328,12 @@ export function OpportunitiesPage({
           <section className="dashboard-section opportunities-results" aria-label="Opportunity results" aria-live="polite">
             <div className="dashboard-section-title">
               <div><span>ALUMNI-SHARED OPPORTUNITIES</span><h2>Available opportunities</h2></div>
-              {!isLoading && !resolvedError && Array.isArray(opportunities) && opportunities.length > 0 && (
-                <span className="opportunities-count">{opportunities.length} results</span>
+              {!isLoading && !resolvedError && Array.isArray(displayedOpportunities) && displayedOpportunities.length > 0 && (
+                <span className="opportunities-count">{displayedOpportunities.length} results</span>
               )}
             </div>
             <OpportunityResults
-              opportunities={Array.isArray(opportunities) ? opportunities : EMPTY_OPPORTUNITIES}
+              opportunities={Array.isArray(displayedOpportunities) ? displayedOpportunities : EMPTY_OPPORTUNITIES}
               loading={isLoading}
               error={resolvedError}
               searched={searched}
@@ -448,6 +460,8 @@ function OpportunityDetails({ opportunity, onApply }) {
 export function OpportunityDetailPage({ opportunity = null, loading = false, error = null, onLoad, onApply }) {
   const { id } = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loadedOpportunity, setLoadedOpportunity] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(Boolean(onLoad));
   const [detailLoadError, setDetailLoadError] = useState(null);
   const [retrying, setRetrying] = useState(false);
 
@@ -459,13 +473,20 @@ export function OpportunityDetailPage({ opportunity = null, loading = false, err
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad(id)).catch((loadFailure) => {
+    setDetailLoading(true);
+    setDetailLoadError(null);
+    Promise.resolve().then(() => onLoad(id)).then((result) => {
+      if (!cancelled) setLoadedOpportunity(result?.opportunity || result?.data || result || null);
+    }).catch((loadFailure) => {
       if (!cancelled) setDetailLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load opportunity details.');
+    }).finally(() => {
+      if (!cancelled) setDetailLoading(false);
     });
     return () => { cancelled = true; };
   }, [id, onLoad]);
 
-  const detail = opportunity && String(opportunity.id) === id ? opportunity : null;
+  const suppliedOpportunity = opportunity && String(opportunity.id) === id ? opportunity : null;
+  const detail = loadedOpportunity && String(loadedOpportunity.id) === id ? loadedOpportunity : suppliedOpportunity;
   const resolvedError = error || detailLoadError;
 
   async function retryDetail() {
@@ -474,6 +495,7 @@ export function OpportunityDetailPage({ opportunity = null, loading = false, err
     setDetailLoadError(null);
     try {
       const result = await onLoad(id);
+      setLoadedOpportunity(result?.opportunity || result?.data || result || null);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load opportunity details.');
@@ -493,7 +515,7 @@ export function OpportunityDetailPage({ opportunity = null, loading = false, err
         <div className="dashboard-content">
           <Link className="opportunity-back-link" to="/student/opportunities"><ArrowLeft size={15} />Back to opportunities</Link>
           {!detail ? (
-            <OpportunityDetailState loading={loading || retrying} error={resolvedError} notFound={!loading && !retrying && !resolvedError} onRetry={onLoad ? retryDetail : null} />
+            <OpportunityDetailState loading={loading || detailLoading || retrying} error={resolvedError} notFound={!loading && !detailLoading && !retrying && !resolvedError} onRetry={onLoad ? retryDetail : null} />
           ) : (
             <OpportunityDetails opportunity={detail} onApply={onApply} />
           )}

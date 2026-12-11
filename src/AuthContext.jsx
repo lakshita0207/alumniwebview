@@ -22,16 +22,32 @@ export function authRoles(auth) {
 export function AuthProvider({ auth, children }) {
   const source = auth || EMPTY_AUTH;
   const [session, setSession] = useState(source);
+  const [loading, setLoading] = useState(Boolean(source.onAuthStateChanged));
 
   useEffect(() => {
+    if (source.onAuthStateChanged) {
+      setLoading(true);
+      return source.onAuthStateChanged((nextSession) => {
+        setSession(nextSession || {
+          isAuthenticated: false,
+          user: null,
+          currentUser: null,
+          role: null,
+          roles: [],
+        });
+        setLoading(false);
+      });
+    }
     setSession(source);
+    setLoading(false);
+    return undefined;
   }, [source]);
 
   const value = useMemo(() => ({
     ...source,
     ...session,
-    login: async (...args) => {
-      if (!source.login) return undefined;
+    loading,
+    login: source.login ? async (...args) => {
       const result = await source.login(...args);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
@@ -47,7 +63,41 @@ export function AuthProvider({ auth, children }) {
         }));
       }
       return result;
-    },
+    } : undefined,
+    register: source.register ? async (...args) => {
+      const result = await source.register(...args);
+      if (result?.success === false || result?.ok === false || result?.error
+        || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
+        return result;
+      }
+      if (authRoles(result).length) {
+        setSession((current) => ({
+          ...current,
+          ...result,
+          user: result.user || current.user,
+          currentUser: result.currentUser || current.currentUser,
+          isAuthenticated: true,
+        }));
+      }
+      return result;
+    } : undefined,
+    googleSignIn: source.googleSignIn ? async (...args) => {
+      const result = await source.googleSignIn(...args);
+      if (result?.success === false || result?.ok === false || result?.error
+        || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
+        return result;
+      }
+      if (authRoles(result).length) {
+        setSession((current) => ({
+          ...current,
+          ...result,
+          user: result.user || current.user,
+          currentUser: result.currentUser || current.currentUser,
+          isAuthenticated: true,
+        }));
+      }
+      return result;
+    } : undefined,
     logout: async (...args) => {
       if (source.logout) {
         const result = await source.logout(...args);
@@ -65,7 +115,7 @@ export function AuthProvider({ auth, children }) {
       });
       return undefined;
     },
-  }), [source, session]);
+  }), [source, session, loading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

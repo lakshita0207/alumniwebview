@@ -80,7 +80,7 @@ export function Sidebar({ open, activeItem, onNavigate, onClose }) {
       {open && <button className="dashboard-scrim" type="button" aria-label="Close navigation menu" onClick={onClose} />}
       <aside className={`dashboard-sidebar${open ? ' dashboard-sidebar-open' : ''}`} aria-label="Student navigation">
         <Link to="/" className="dashboard-brand" aria-label="AlumniNet home">
-          <span className="dashboard-brand-mark"><UsersRound size={19} strokeWidth={2.2} /></span>
+          <span className="dashboard-brand-mark"><img src={`${import.meta.env.BASE_URL}alumninet-logo.svg`} alt="" /></span>
           <span>alumni<span>net</span></span>
         </Link>
         <div className="sidebar-label">STUDENT MENU</div>
@@ -234,7 +234,7 @@ function WelcomeCard() {
       <div className="welcome-copy">
         <span className="welcome-eyebrow"><span /> YOUR ALUMNINET COMMUNITY</span>
         <h2 id="welcome-title">Build connections.<br />Learn from experience.<br /><span>Grow your career.</span></h2>
-        <p>Connect with verified alumni for mentorship, career guidance, internships and job opportunities.</p>
+        <p>Connect with alumni who choose to share their profiles for mentorship, career guidance and opportunities.</p>
         <Link className="dashboard-primary-button" to="/student/find-alumni">Find Alumni <ArrowRight size={16} /></Link>
       </div>
       <div className="welcome-aside" aria-hidden="true">
@@ -459,12 +459,15 @@ function DetailDialog({ item, type, onClose }) {
 
 export function StudentDashboard({ data = emptyDashboardData, loading = false, error = null, onLoad }) {
   const [search, setSearch] = useState('');
+  const [loadedData, setLoadedData] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onLoad));
   const [activeItem, setActiveItem] = useState('Dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dialog, setDialog] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const [retrying, setRetrying] = useState(false);
-  const dashboardData = { ...emptyDashboardData, ...data };
+  const dashboardData = { ...emptyDashboardData, ...(loadedData || data) };
+  const dashboardLoading = loading || initialLoading || retrying;
   const errorMessage = typeof error === 'string' ? error : error?.message;
   const sectionErrors = error || loadError ? {
     alumni: error?.alumni || errorMessage || loadError || 'Unable to load alumni. Please try again.',
@@ -485,8 +488,14 @@ export function StudentDashboard({ data = emptyDashboardData, loading = false, e
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad()).catch((loadFailure) => {
+    setInitialLoading(true);
+    setLoadError(null);
+    Promise.resolve().then(() => onLoad()).then((result) => {
+      if (!cancelled) setLoadedData(result?.data || result || null);
+    }).catch((loadFailure) => {
       if (!cancelled) setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load dashboard information.');
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, [onLoad]);
@@ -501,6 +510,7 @@ export function StudentDashboard({ data = emptyDashboardData, loading = false, e
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load dashboard information.');
       }
+      setLoadedData(result?.data || result || null);
     } catch (loadFailure) {
       setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load dashboard information.');
     } finally {
@@ -528,27 +538,27 @@ export function StudentDashboard({ data = emptyDashboardData, loading = false, e
             <span>{errorMessage || loadError || 'Unable to load dashboard information.'}</span>
             {onLoad && <button className="student-dashboard-retry" type="button" onClick={retryDashboard} disabled={retrying}>Retry</button>}
           </div>}
-          <StatsCards stats={dashboardData.stats} loading={loading || retrying} />
+          <StatsCards stats={dashboardData.stats} loading={dashboardLoading} />
           <div className="dashboard-primary-grid">
             <RecommendedAlumni
               alumni={dashboardData.alumni || []}
-              loading={loading || retrying}
+              loading={dashboardLoading}
               error={sectionErrors.alumni}
               search={search}
               onViewProfile={(person) => setDialog({ type: 'alumni', item: person })}
             />
             <UpcomingSessions
               sessions={dashboardData.sessions || []}
-              loading={loading || retrying}
+              loading={dashboardLoading}
               error={sectionErrors.sessions}
             />
           </div>
           <div className="dashboard-secondary-grid">
             <div className="dashboard-secondary-main">
-              <LatestOpportunities opportunities={dashboardData.opportunities || []} loading={loading || retrying} error={sectionErrors.opportunities} search={search} onViewOpportunity={(opportunity) => setDialog({ type: 'opportunity', item: opportunity })} />
-              <MentorshipRequests requests={dashboardData.mentorshipRequests || []} loading={loading || retrying} error={sectionErrors.mentorshipRequests} />
+              <LatestOpportunities opportunities={dashboardData.opportunities || []} loading={dashboardLoading} error={sectionErrors.opportunities} search={search} onViewOpportunity={(opportunity) => setDialog({ type: 'opportunity', item: opportunity })} />
+              <MentorshipRequests requests={dashboardData.mentorshipRequests || []} loading={dashboardLoading} error={sectionErrors.mentorshipRequests} />
             </div>
-            <NotificationPreview notifications={dashboardData.notifications || []} loading={loading || retrying} error={sectionErrors.notifications} />
+            <NotificationPreview notifications={dashboardData.notifications || []} loading={dashboardLoading} error={sectionErrors.notifications} />
           </div>
           <footer className="dashboard-footer"><span>© AlumniNet</span><span>Good people. Shared roots. A world of possibilities.</span></footer>
         </div>

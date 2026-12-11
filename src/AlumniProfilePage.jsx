@@ -192,6 +192,8 @@ export function AlumniProfilePage({
 }) {
   const { id } = useParams();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loadedAlumni, setLoadedAlumni] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(Boolean(onLoad));
   const [mentorshipDialogOpen, setMentorshipDialogOpen] = useState(false);
   const [profileLoadError, setProfileLoadError] = useState(null);
   const [retrying, setRetrying] = useState(false);
@@ -204,13 +206,21 @@ export function AlumniProfilePage({
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
-    Promise.resolve().then(() => onLoad(id)).catch((loadFailure) => {
+    setProfileLoading(true);
+    setProfileLoadError(null);
+    Promise.resolve().then(() => onLoad(id)).then((result) => {
+      if (!cancelled) setLoadedAlumni(result?.alumni || result?.profile || result?.data || result || null);
+    }).catch((loadFailure) => {
       if (!cancelled) setProfileLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load this alumni profile.');
+    }).finally(() => {
+      if (!cancelled) setProfileLoading(false);
     });
     return () => { cancelled = true; };
   }, [id, onLoad]);
 
-  const profile = alumni && String(alumni.id) === id ? alumni : null;
+  const suppliedProfile = alumni && String(alumni.id) === id ? alumni : null;
+  const loadedProfile = loadedAlumni && String(loadedAlumni.id) === id ? loadedAlumni : null;
+  const profile = loadedProfile || suppliedProfile;
   const resolvedError = error || profileLoadError;
 
   async function retryProfile() {
@@ -219,6 +229,7 @@ export function AlumniProfilePage({
     setProfileLoadError(null);
     try {
       const result = await onLoad(id);
+      setLoadedAlumni(result?.alumni || result?.profile || result?.data || result || null);
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load this alumni profile.');
@@ -254,7 +265,7 @@ export function AlumniProfilePage({
           </Link>
 
           {!profile ? (
-            <ProfileState loading={loading || retrying} error={resolvedError} notFound={!loading && !retrying && !resolvedError} onRetry={onLoad ? retryProfile : null} />
+            <ProfileState loading={loading || profileLoading || retrying} error={resolvedError} notFound={!loading && !profileLoading && !retrying && !resolvedError} onRetry={onLoad ? retryProfile : null} />
           ) : (
             <>
               <header className="alumni-profile-header">

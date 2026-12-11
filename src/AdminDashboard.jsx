@@ -68,7 +68,7 @@ export function AdminSidebar({ activeItem, open, onClose }) {
       {open && <button className="dashboard-scrim admin-sidebar-scrim" type="button" aria-label="Close admin navigation" onClick={onClose} />}
       <aside className={`dashboard-sidebar admin-sidebar${open ? ' dashboard-sidebar-open' : ''}`} aria-label="Admin navigation">
         <Link to="/" className="dashboard-brand" aria-label="AlumniNet home">
-          <span className="dashboard-brand-mark"><UsersRound size={19} strokeWidth={2.2} /></span>
+          <span className="dashboard-brand-mark"><img src={`${import.meta.env.BASE_URL}alumninet-logo.svg`} alt="" /></span>
           <span>alumni<span>net</span></span>
         </Link>
         <div className="sidebar-label">ADMINISTRATION</div>

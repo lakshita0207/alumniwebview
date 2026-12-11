@@ -62,7 +62,7 @@ export function AlumniSidebar({ activeItem, open, onClose }) {
       {open && <button className="dashboard-scrim alumni-sidebar-scrim" type="button" aria-label="Close navigation menu" onClick={onClose} />}
       <aside className={`dashboard-sidebar alumni-sidebar${open ? ' dashboard-sidebar-open' : ''}`} aria-label="Alumni navigation">
         <Link to="/" className="dashboard-brand" aria-label="AlumniNet home">
-          <span className="dashboard-brand-mark"><UsersRound size={19} strokeWidth={2.2} /></span>
+          <span className="dashboard-brand-mark"><img src={`${import.meta.env.BASE_URL}alumninet-logo.svg`} alt="" /></span>
           <span>alumni<span>net</span></span>
         </Link>
         <div className="sidebar-label">ALUMNI MENU</div>
@@ -366,18 +366,38 @@ export function AlumniDashboard({
   onViewStudentProfile,
 }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loadedData, setLoadedData] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onLoad));
+  const [loadError, setLoadError] = useState(null);
   const [requestAction, setRequestAction] = useState(null);
   const [requestFeedback, setRequestFeedback] = useState(null);
   const requestActionLock = useRef(false);
-  const dashboardData = { ...EMPTY_DASHBOARD, ...data };
+  const dashboardData = { ...EMPTY_DASHBOARD, ...(loadedData || data) };
+  const dashboardLoading = loading || initialLoading;
 
   useEffect(() => {
     document.title = 'Alumni Dashboard | AlumniNet';
-    onLoad?.();
+    if (onLoad) {
+      let cancelled = false;
+      setInitialLoading(true);
+      setLoadError(null);
+      Promise.resolve().then(() => onLoad()).then((result) => {
+        if (!cancelled) setLoadedData(result?.data || result || null);
+      }).catch((failure) => {
+        if (!cancelled) setLoadError(failure instanceof Error ? failure.message : 'Unable to load alumni dashboard.');
+      }).finally(() => {
+        if (!cancelled) setInitialLoading(false);
+      });
+      return () => {
+        cancelled = true;
+        document.title = 'AlumniNet | Your network, in motion';
+      };
+    }
     return () => { document.title = 'AlumniNet | Your network, in motion'; };
   }, [onLoad]);
 
-  const errorMessage = typeof error === 'string' ? error : error?.message;
+  const activeError = error || loadError;
+  const errorMessage = typeof activeError === 'string' ? activeError : activeError?.message;
   const sectionErrors = error && typeof error === 'object' ? {
     mentorshipRequests: error.mentorshipRequests,
     opportunities: error.opportunities,
@@ -407,7 +427,8 @@ export function AlumniDashboard({
       }
       setRequestFeedback({ type: 'success', message: 'Mentorship request updated.' });
       try {
-        await onLoad?.();
+        const refreshed = await onLoad?.();
+        if (refreshed) setLoadedData(refreshed.data || refreshed);
       } catch (refreshError) {
         setRequestFeedback({ type: 'error', message: `The request was updated, but the dashboard could not refresh: ${refreshError instanceof Error ? refreshError.message : 'reload to see the latest data.'}` });
       }
@@ -434,7 +455,7 @@ export function AlumniDashboard({
             <span className="alumni-welcome-icon"><GraduationCap size={23} /></span>
           </section>
 
-          {error && !hasSectionError && (
+          {activeError && !hasSectionError && (
             <div className="dashboard-state dashboard-state-error alumni-dashboard-error" role="alert">
               {errorMessage || 'Unable to load alumni dashboard. Please try again.'}
             </div>
@@ -452,17 +473,17 @@ export function AlumniDashboard({
             <div className="alumni-dashboard-main-column">
               <MentorshipRequestPreview
                 requests={requests}
-                loading={loading}
+                loading={dashboardLoading}
                 error={sectionErrors.mentorshipRequests}
                 actionState={requestAction}
                 onRespond={onRespondToMentorship ? respondToMentorship : null}
                 onViewStudentProfile={onViewStudentProfile}
               />
-              <OpportunityPreview opportunities={opportunities} loading={loading} error={sectionErrors.opportunities} />
+              <OpportunityPreview opportunities={opportunities} loading={dashboardLoading} error={sectionErrors.opportunities} />
             </div>
             <div className="alumni-dashboard-side-column">
-              <SessionPreview sessions={sessions} loading={loading} error={sectionErrors.sessions} />
-              <NotificationsPreview notifications={notifications} loading={loading} error={sectionErrors.notifications} />
+              <SessionPreview sessions={sessions} loading={dashboardLoading} error={sectionErrors.sessions} />
+              <NotificationsPreview notifications={notifications} loading={dashboardLoading} error={sectionErrors.notifications} />
             </div>
           </div>
 
@@ -630,7 +651,18 @@ export function AlumniWorkspacePage({
   onOpenRelated,
 }) {
   const pageConfig = WORKSPACE_PAGES[page] || WORKSPACE_PAGES.mentorship;
-  const items = Array.isArray(data) ? data : [];
+  const [loadedWorkspace, setLoadedWorkspace] = useState(null);
+  const [initialLoading, setInitialLoading] = useState(Boolean(onLoad));
+  const items = Array.isArray(loadedWorkspace?.data)
+    ? loadedWorkspace.data
+    : Array.isArray(data) ? data : [];
+  const workspaceAlumni = loadedWorkspace?.alumni || alumni;
+  const workspaceNotifications = Array.isArray(loadedWorkspace?.notifications)
+    ? loadedWorkspace.notifications
+    : notifications;
+  const workspaceUnread = typeof loadedWorkspace?.unreadNotificationCount === 'number'
+    ? loadedWorkspace.unreadNotificationCount
+    : unreadNotificationCount;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [activeStatus, setActiveStatus] = useState('PENDING');
   const [formOpen, setFormOpen] = useState(false);
@@ -640,8 +672,8 @@ export function AlumniWorkspacePage({
   const [feedback, setFeedback] = useState(null);
   const [loadError, setLoadError] = useState(null);
   const actionLock = useRef(false);
-  const unread = typeof unreadNotificationCount === 'number'
-    ? unreadNotificationCount
+  const unread = typeof workspaceUnread === 'number'
+    ? workspaceUnread
     : items.filter((item) => item.read === false || item.unread === true).length;
   const visibleItems = page === 'mentorship'
     ? items.filter((item) => String(item.status || '').toUpperCase() === activeStatus)
@@ -655,13 +687,18 @@ export function AlumniWorkspacePage({
   useEffect(() => {
     if (!onLoad) return undefined;
     let cancelled = false;
+    setInitialLoading(true);
+    setLoadError(null);
     Promise.resolve().then(() => onLoad()).then((result) => {
       if (result?.success === false || result?.ok === false || result?.error
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to load this information.');
       }
+      if (!cancelled && result && typeof result === 'object') setLoadedWorkspace(result);
     }).catch((loadFailure) => {
       if (!cancelled) setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load this information.');
+    }).finally(() => {
+      if (!cancelled) setInitialLoading(false);
     });
     return () => { cancelled = true; };
   }, [onLoad]);
@@ -669,13 +706,19 @@ export function AlumniWorkspacePage({
   async function reload() {
     if (!onLoad) return;
     setLoadError(null);
+    setInitialLoading(true);
     try {
       const result = await onLoad();
       if (result?.success === false || result?.ok === false || result?.error) {
         throw new Error(result?.message || result?.error || 'Unable to load this information.');
       }
+      if (result && typeof result === 'object') setLoadedWorkspace(result);
+      return true;
     } catch (loadFailure) {
       setLoadError(loadFailure instanceof Error ? loadFailure.message : 'Unable to load this information.');
+      return false;
+    } finally {
+      setInitialLoading(false);
     }
   }
 
@@ -691,9 +734,35 @@ export function AlumniWorkspacePage({
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to complete this action.');
       }
+      if (page === 'mentorship') {
+        setLoadedWorkspace((current) => current && ({
+          ...current,
+          data: current.data.map((request) => (
+            request.id === item.id
+              ? { ...request, status: action === 'accept' ? 'accepted' : 'rejected' }
+              : request
+          )),
+        }));
+      } else if (page === 'notifications') {
+        setLoadedWorkspace((current) => current && ({
+          ...current,
+          data: action === 'read'
+            ? current.data.map((notification) => notification.id === item.id
+              ? { ...notification, read: true }
+              : notification)
+            : current.data.filter((notification) => notification.id !== item.id),
+          notifications: action === 'read'
+            ? current.notifications.map((notification) => notification.id === item.id
+              ? { ...notification, read: true }
+              : notification)
+            : current.notifications.filter((notification) => notification.id !== item.id),
+        }));
+      }
       setFeedback({ type: 'success', message: 'Changes saved.' });
       try {
-        if (onLoad) await onLoad();
+        if (onLoad && !(await reload())) {
+          setFeedback({ type: 'error', message: 'The action completed, but the list could not refresh. Try again.' });
+        }
       } catch (refreshError) {
         setFeedback({ type: 'error', message: `The action completed, but the list could not refresh: ${refreshError instanceof Error ? refreshError.message : 'reload to see the latest data.'}` });
       }
@@ -727,7 +796,9 @@ export function AlumniWorkspacePage({
       setFormOpen(false);
       setFeedback({ type: 'success', message: page === 'opportunities' ? 'Opportunity submitted.' : 'Guidance session created.' });
       try {
-        if (onLoad) await onLoad();
+        if (onLoad && !(await reload())) {
+          setFeedback({ type: 'error', message: 'The item was saved, but the list could not refresh. Try again.' });
+        }
       } catch (refreshError) {
         setFeedback({ type: 'error', message: `The form was submitted, but the list could not refresh: ${refreshError instanceof Error ? refreshError.message : 'reload to see the latest data.'}` });
       }
@@ -760,9 +831,17 @@ export function AlumniWorkspacePage({
         || (typeof result?.status === 'number' && (result.status < 200 || result.status >= 300))) {
         throw new Error(result?.message || result?.error || 'Unable to mark notifications as read.');
       }
+      setLoadedWorkspace((current) => current && ({
+        ...current,
+        data: current.data.map((notification) => ({ ...notification, read: true })),
+        notifications: current.notifications.map((notification) => ({ ...notification, read: true })),
+        unreadNotificationCount: 0,
+      }));
       setFeedback({ type: 'success', message: 'Notifications marked as read.' });
       try {
-        if (onLoad) await onLoad();
+        if (onLoad && !(await reload())) {
+          setFeedback({ type: 'error', message: 'Notifications were updated, but the list could not refresh. Try again.' });
+        }
       } catch (refreshError) {
         setFeedback({ type: 'error', message: `Notifications were updated, but the list could not refresh: ${refreshError instanceof Error ? refreshError.message : 'reload to see the latest data.'}` });
       }
@@ -779,9 +858,9 @@ export function AlumniWorkspacePage({
       <AlumniSidebar activeItem={pageConfig.active} open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <main className="dashboard-main">
         <AlumniHeader
-          alumni={alumni}
-          notifications={notifications}
-          unreadCount={unreadNotificationCount}
+          alumni={workspaceAlumni}
+          notifications={workspaceNotifications}
+          unreadCount={workspaceUnread}
           onMenuOpen={() => setSidebarOpen(true)}
         />
         <div className="dashboard-content alumni-dashboard-content">
@@ -799,8 +878,8 @@ export function AlumniWorkspacePage({
           {page === 'notifications' && <div className="alumni-workspace-toolbar"><span>{unread} unread</span><button className="alumni-outline-action" type="button" disabled={!unread || !onMarkAllAsRead || Boolean(busyAction)} onClick={markAllAsRead}>{busyAction?.action === 'read-all' ? 'Marking...' : 'Mark all as read'}</button></div>}
           {(error || loadError) && <div className="dashboard-state dashboard-state-error" role="alert">{typeof (error || loadError) === 'string' ? error || loadError : (error || loadError).message || 'Unable to load this information.'}<button className="admin-retry-button" type="button" onClick={reload} disabled={!onLoad}>Retry</button></div>}
           <section className="dashboard-section alumni-workspace-panel">
-            <div className="dashboard-section-title"><div><span>YOUR ACCOUNT</span><h2>{pageConfig.title}</h2></div><span className="admin-record-count">{loading ? 'Loading' : visibleItems.length}</span></div>
-            {loading ? (
+            <div className="dashboard-section-title"><div><span>YOUR ACCOUNT</span><h2>{pageConfig.title}</h2></div><span className="admin-record-count">{loading || initialLoading ? 'Loading' : visibleItems.length}</span></div>
+            {loading || initialLoading ? (
               <div className="dashboard-state" role="status"><span className="dashboard-spinner" />Loading...</div>
             ) : !(error || loadError) && visibleItems.length === 0 ? (
               <div className="dashboard-state">{page === 'mentorship' ? `No ${activeStatus.toLowerCase()} mentorship requests.` : EMPTY_MESSAGES[page]}</div>

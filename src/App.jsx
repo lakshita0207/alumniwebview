@@ -73,12 +73,12 @@ const benefits = [
 
 const steps = [
   ['01', 'Create your profile', 'Tell us what you are studying, where you want to go and what you need.'],
-  ['02', 'Meet your people', 'Find verified alumni by industry, role, company or the advice they can offer.'],
+  ['02', 'Meet your people', 'Find alumni who opt in to share their experience, skills and career advice.'],
   ['03', 'Make things happen', 'Start a conversation, book a session and move forward with your next step.'],
 ];
 
 const studentFeatures = [
-  'Search verified alumni by industry and role',
+  'Search opted-in alumni profiles by industry and role',
   'Ask for mentorship and career guidance',
   'Discover internships and job referrals',
   'Book one-to-one guidance sessions',
@@ -94,7 +94,7 @@ const alumniFeatures = [
 function Brand({ light = false }) {
   return (
     <a className={`brand${light ? ' brand-light' : ''}`} href="#home" aria-label="AlumniNet home">
-      <span className="brand-mark"><Network size={19} strokeWidth={2.3} /></span>
+      <span className="brand-mark"><img src={`${import.meta.env.BASE_URL}alumninet-logo.svg`} alt="" /></span>
       <span>alumni<span className="brand-accent">net</span></span>
     </a>
   );
@@ -148,7 +148,7 @@ function Hero() {
       <div className="hero-copy">
         <div className="eyebrow"><span className="eyebrow-dot" /> YOUR COLLEGE NETWORK, REIMAGINED</div>
         <h1>Connect. Learn.<br /><span>Grow.</span> With Your<br className="hero-desktop-break" /> Alumni Network.</h1>
-        <p className="hero-description">The people who can help you move forward are closer than you think. Meet verified alumni for mentorship, honest career advice and opportunities that open doors.</p>
+        <p className="hero-description">The people who can help you move forward are closer than you think. Meet alumni who choose to share their profiles for mentorship, career advice and opportunities.</p>
         <div className="hero-actions">
           <a href="#benefits" className="button button-primary button-large">Explore alumni <ArrowRight size={18} /></a>
           <Link to="/register" className="button button-outline button-large"><CirclePlay size={18} /> Join AlumniNet</Link>
@@ -263,10 +263,10 @@ function AlumniSection() {
 
 function TrustSection() {
   const trustItems = [
-    [ShieldCheck, 'Verified alumni', 'Real people, confirmed through your college community.'],
-    [GraduationCap, 'College authorized', 'A trusted space connected to your institution.'],
-    [UsersRound, 'Profiles with purpose', 'Share what matters. Your details stay in your control.'],
-    [BriefcaseBusiness, 'Opportunities that count', 'Connections rooted in a shared college experience.'],
+    [ShieldCheck, 'Opt-in alumni profiles', 'Alumni choose whether their profiles appear in student directory searches.'],
+    [GraduationCap, 'Your profile, your choice', 'Private profile details stay restricted to your signed-in account.'],
+    [UsersRound, 'Participant-only activity', 'Mentorship requests and session bookings stay linked to their participants.'],
+    [BriefcaseBusiness, 'Community opportunities', 'Discover job and internship posts shared by AlumniNet members.'],
   ];
   return (
     <section className="trust section-pad" id="trust">
@@ -336,6 +336,9 @@ function RoleGate({ role, children }) {
   const auth = useAuth();
   const roles = authRoles(auth);
   const authenticated = auth?.isAuthenticated ?? roles.length > 0;
+  if (auth.loading) {
+    return <main className="auth-loading" role="status" aria-live="polite">Checking your sign-in...</main>;
+  }
   if (!authenticated || !roles.includes(role.toUpperCase())) return <Navigate to="/login" replace />;
   return children;
 }
@@ -362,8 +365,8 @@ function AppRoutes({ services = {} }) {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<LoginPage onLogin={auth.login} />} />
-      <Route path="/register" element={<RegisterPage onRegister={auth.register} />} />
+      <Route path="/login" element={<LoginPage onLogin={auth.login} onGoogleSignIn={auth.googleSignIn} />} />
+      <Route path="/register" element={<RegisterPage onRegister={auth.register} onGoogleSignIn={auth.googleSignIn} />} />
       <Route path="/student/dashboard" element={<RoleGate role="STUDENT"><StudentDashboard {...services.dashboard} /></RoleGate>} />
       <Route path="/student/find-alumni" element={<RoleGate role="STUDENT"><FindAlumniPage {...services.alumniDirectory} /></RoleGate>} />
       <Route path="/student/alumni/:id" element={<RoleGate role="STUDENT"><AlumniProfilePage {...services.alumniProfile} /></RoleGate>} />
